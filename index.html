@@ -87,14 +87,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Share Tech M
 h1{margin:0;font:900 clamp(52px,14vw,176px)/1 Orbitron,system-ui,sans-serif;letter-spacing:.14em;margin-right:-.14em;text-shadow:0 0 40px rgba(143,216,255,.25);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 h1 span{display:inline-block;min-width:.72em}
 h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40px rgba(143,216,255,.25)}
-.redact{justify-self:center;pointer-events:auto;cursor:help;font-size:14px;color:var(--dim);letter-spacing:.08em;-webkit-tap-highlight-color:transparent}
-.redact s{text-decoration:none;background:var(--ink);color:transparent;border-radius:2px;padding:0 .15em;transition:background .35s,color .35s}
-.redact.open s{background:transparent;color:var(--acc)}
+.file{justify-self:center;margin:0;max-width:min(860px,92vw);min-height:1.6em;pointer-events:auto;cursor:pointer;font-size:14px;color:var(--dim);letter-spacing:.08em;text-wrap:balance;-webkit-tap-highlight-color:transparent;transition:color .3s}
+.file.inc{color:var(--acc);text-shadow:0 0 12px rgba(143,216,255,.45)}
+.file.blink{animation:blink 0.5s steps(2) infinite}
 </style>
 <main class="stage">
   <div class="core">
     <h1 id="name" aria-label="Mukul" title="Tap me">MUKUL</h1>
-    <p class="redact" id="redact" title="Clearance required">FILE 00-M // <s>NOTHING TO SEE HERE</s></p>
+    <p class="file" id="file" title="Tap for a transmission">FILE ---- // COMPILING DOSSIER…</p>
 
 <style>
 .readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);width:min(860px,92vw);justify-self:center;background:rgba(6,7,11,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -303,7 +303,6 @@ function glitch(){
   },40+Math.random()*30);
 }
 if(!reduce)(function next(){setTimeout(()=>{if(!document.hidden)glitch();next();},1500+Math.random()*6500)})();
-$('redact').addEventListener('click',e=>e.currentTarget.classList.toggle('open'));
 
 /* ---------- HUD ---------- */
 const SID=hex(4)+'-'+hex(4),T_OPEN=Date.now();$('sid').textContent=SID;
@@ -324,10 +323,54 @@ async function getWho(){
 }
 setTimeout(async()=>{
   who=await getWho();
+  if(!txBusy)reveal(fileEl,fileText());
   if(!who){reveal(traceEl,'TRACE FAILED · ORIGIN MASKED');return;}
   const place=[who.city,who.region,who.country].filter(Boolean).join(', ').toUpperCase();
   reveal(traceEl,`YOU: ${who.ip}${place?' · '+place:''}`);
 },1600);
+
+/* ---------- the visitor's file + incoming transmissions ---------- */
+const fileEl=$('file');
+let visits=1,last=null,txBusy=false;
+try{visits=(+localStorage.getItem('mk_v')||0)+1;last=+localStorage.getItem('mk_t')||null;localStorage.setItem('mk_v',visits);localStorage.setItem('mk_t',Date.now());}catch(_){}
+function device(){
+  const u=navigator.userAgent;
+  if(/iPhone/.test(u))return'IPHONE';
+  if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return'IPAD';
+  if(/Android/.test(u))return /Mobile/.test(u)?'ANDROID PHONE':'ANDROID TABLET';
+  if(/CrOS/.test(u))return'CHROMEBOOK';
+  if(/Mac/.test(u))return'MAC';
+  if(/Win/.test(u))return'WINDOWS PC';
+  if(/Linux/.test(u))return'LINUX';
+  return'UNIDENTIFIED';
+}
+function ago(ms){const m=ms/6e4;if(m<2)return'MOMENTS AGO';if(m<60)return`${m|0} MIN AGO`;const h=m/60;if(h<24)return`${h|0} HR AGO`;const d=h/24|0;return`${d} DAY${d>1?'S':''} AGO`;}
+function fileText(){
+  const loc=who&&who.city?who.city.toUpperCase():'UNKNOWN';
+  const v=visits<=1||!last?'FIRST CONTACT':`VISIT ${pad(visits)} · LAST SEEN ${ago(Date.now()-last)}`;
+  return `FILE ${SID.slice(0,4)} // SUBJECT LOCATED: ${loc} · DEVICE: ${device()} · ${v}`;
+}
+const MSGS=[
+  'THE EAGLE HAS LANDED.','VOYAGER SAYS HI.','STARS ARE ALIGNED. PROCEED.','DO NOT FEED THE ALGORITHMS.',
+  'THIS MESSAGE WILL SELF-DESTRUCT.','WE SEE YOU. (KIDDING.) (MOSTLY.)','REMEMBER TO HYDRATE, AGENT.',
+  'SIGNAL RECEIVED FROM 25.9 BILLION KM.','THE COFFEE IS A LIE.','NOTHING TO SEE HERE. MOVE ALONG.',
+  'PLEASE STAND BY.','IF YOU CAN READ THIS, YOU ARE TOO CLOSE.','ALL SYSTEMS NOMINAL. MOSTLY.',
+  'THE BIRD IS IN THE NEST. REPEAT: THE BIRD IS IN THE NEST.','HAVE YOU TRIED TURNING IT OFF AND ON AGAIN?',
+  'ENCRYPTION KEY: ********. NICE TRY.','TRANSMISSION ENDS.'
+];
+function transmit(){
+  if(txBusy)return;txBusy=true;
+  fileEl.classList.add('inc','blink');fileEl.textContent='▮ INCOMING TRANSMISSION…';
+  setTimeout(()=>{
+    fileEl.classList.remove('blink');
+    const msg=pick(MSGS);let i=reduce?msg.length:0;
+    const done=()=>setTimeout(()=>{fileEl.classList.remove('inc');reveal(fileEl,fileText());setTimeout(()=>txBusy=false,1500);},5000);
+    if(reduce){fileEl.textContent='» '+msg;done();return;}
+    const ty=setInterval(()=>{i++;fileEl.textContent='» '+msg.slice(0,i)+(i<msg.length?'▌':'');if(i>=msg.length){clearInterval(ty);done();}},55);
+  },1800);
+}
+fileEl.addEventListener('click',transmit);
+(function schedule(first){setTimeout(()=>{if(!document.hidden)transmit();schedule(false);},first?14000:25000+Math.random()*20000)})(true);
 
 /* ---------- visitor clock ---------- */
 const fT=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
