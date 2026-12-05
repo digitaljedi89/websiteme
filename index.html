@@ -19,6 +19,12 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Share Tech Mono",ui-monospace,Menlo,monospace;overflow:hidden;-webkit-font-smoothing:antialiased;touch-action:none;-webkit-user-select:none;user-select:none}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+body.party #field,body.party h1{animation:hue 1.2s linear infinite}
+body.stealth .stage,body.stealth .hud,body.stealth .side,body.stealth .crn,body.stealth .rx{opacity:0!important;transition:opacity 1s}
+.stage,.hud,.side,.crn{transition:opacity 1s}
+.alarm{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle,transparent 40%,rgba(255,30,60,.45));animation:alarm .6s ease-in-out infinite alternate}
+@keyframes alarm{from{opacity:.2}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -185,7 +191,7 @@ const term=$('term'),out=$('out'),cmd=$('cmd'),flash=$('flash'),seqEl=$('seq'),g
 
 /* ---------- particle field: drift / warp / matrix ---------- */
 const cv=$('field'),cx=cv.getContext('2d');
-let W=0,H=0,dpr=1,pts=[],warpUntil=0,warpStart=0,rainUntil=0,cols=[];
+let W=0,H=0,dpr=1,pts=[],warpUntil=0,warpStart=0,rainUntil=0,cols=[],gravUntil=0,holeUntil=0,partyUntil=0;
 const ptr={x:-9999,y:-9999,on:false};
 const mk=()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.4+.4,tw:Math.random()*6.28,z:Math.random()});
 function size(){
@@ -227,10 +233,12 @@ function frame(t){
   for(const p of pts){
     if(!reduce){
       if(ptr.on){const dx=ptr.x-p.x,dy=ptr.y-p.y,d=Math.hypot(dx,dy);if(d<220&&d>1){const f=(220-d)/220*.035;p.vx+=dx/d*f;p.vy+=dy/d*f;}}
+      if(t<gravUntil){p.vy+=.14;if(p.y>H-3){p.y=H-3;p.vy*=-.55;p.vx*=.9;}}
+      if(t<holeUntil){const dx=W/2-p.x,dy=H/2-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*.45-dy/d*.25;p.vy+=dy/d*.45+dx/d*.25;}
       p.vx*=.985;p.vy*=.985;p.vx+=(Math.random()-.5)*.012;p.vy+=(Math.random()-.5)*.012;p.x+=p.vx;p.y+=p.vy;
       if(p.x<-10)p.x=W+10;if(p.x>W+10)p.x=-10;if(p.y<-10)p.y=H+10;if(p.y>H+10)p.y=-10;
     }
-    cx.fillStyle=`rgba(233,237,244,${.45+.35*Math.sin(t/900+p.tw)})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();
+    cx.fillStyle=t<partyUntil?`hsl(${(p.tw*57+t/4)%360|0},95%,70%)`:`rgba(233,237,244,${.45+.35*Math.sin(t/900+p.tw)})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();
   }
   for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
     const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y;
@@ -508,7 +516,7 @@ function decryptOut(text){
   const step=()=>{d.textContent=text.split('').map((c,i)=>c===' '||f>i*2+10?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,30);else busy=false;};step();
 }
 const CMDS={
-  help:()=>['available commands:','  whoami      who are you?','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console'].join('\n'),
+  help:()=>['available commands:','  whoami      who are you?','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console','','  …and a few things that are not on this list.'].join('\n'),
   whoami:()=>who?[`guest — clearance: VISITOR`,`  ip         ${who.ip}`,`  location   ${[who.city,who.region,who.country].filter(Boolean).join(', ')||'unknown'} (approx.)`,...(who.org?[`  network    ${who.org}`]:[]),`  time zone  ${zone}`,`relax. this is only shown to you, and nothing is saved.`].join('\n'):`guest — connecting from the ${zone} time zone. origin masked.`,
   status:()=>[`SESSION     ${SID}`,`CHANNEL     encrypted · AES-256`,`LINK        stable`,`LISTENERS   ${Math.random()*6+2|0}`,`THREAT      none detected`,`COFFEE      critically low`].join('\n'),
   scan:()=>{seq([['initiating perimeter sweep…','m'],['sector 01 ········· clear'],['sector 02 ········· clear'],['sector 03 ········· clear'],['sector 04 ········· 1 anomaly'],['  → anomaly identified: you.','c'],['sweep complete. no threats. one curious visitor.','ok']]);return null},
@@ -537,14 +545,111 @@ const CMDS={
   exit:()=>{setTimeout(close,150);return 'closing link.'},
   clear:()=>{out.innerHTML='';return null}
 };
+/* ---------- easter eggs (not listed in help) ---------- */
+const fx=(fn,msg,d=300)=>{setTimeout(()=>{close();fn()},d);return msg};
+const now=()=>performance.now();
+const FORTUNES=['you will find a bug. it will be yours.','a great journey begins with a single git commit.','the stars are not wrong. your semicolon is.','today is a good day to back up your files.','someone is thinking of you. it is probably your router.','you will soon receive an email. it will be spam.'];
+const JOKES=['why did the sun go to school? to get brighter.','how do you organize a space party? you planet.','what is an astronaut\'s favourite key? the space bar.','why do programmers prefer dark mode? because light attracts bugs.','there are 10 kinds of people: those who read binary and those who do not.'];
+let inVim=false;
+function cowsay(t){const l=t.length+2;return [' '+'_'.repeat(l),`< ${t} >`,' '+'-'.repeat(l),'        \\   ^__^','         \\  (oo)\\_______','            (__)\\       )\\/\\','                ||----w |','                ||     ||'].join('\n')}
+function neofetch(){
+  const sc=`${screen.width}x${screen.height}`,ua=navigator.userAgent;
+  const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'unknown';
+  const logo=['  ███╗   ███╗','  ████╗ ████║','  ██╔████╔██║','  ██║╚██╔╝██║','  ██║ ╚═╝ ██║','  ╚═╝     ╚═╝'];
+  const info=[`guest@mukul.ca`,`--------------`,`OS: ${device()}`,`Browser: ${br}`,`Resolution: ${sc}`,`Session: ${SID}`];
+  return logo.map((l,i)=>l.padEnd(16)+(info[i]||'')).join('\n');
+}
+Object.assign(CMDS,{
+  'hello there':()=>'general kenobi.',
+  'open the pod bay doors':()=>"i'm sorry, dave. i'm afraid i can't do that.",
+  'open the pod bay doors hal':()=>"i'm sorry, dave. i'm afraid i can't do that.",
+  'make me a sandwich':()=>'what? make it yourself.',
+  'sudo make me a sandwich':()=>'okay.',
+  '42':()=>'the answer to life, the universe, and everything. now, what was the question?',
+  'what is the meaning of life':()=>'42.',
+  xyzzy:()=>'nothing happens.',
+  plugh:()=>'a hollow voice says "fool."',
+  'hack the planet':()=>{seq([['bypassing firewall…','m'],['injecting payload… ████████ 100%'],['spoofing mainframe…'],['rerouting through 7 proxies…'],['ACCESS DENIED.','no'],['the planet remains unhacked. for now.','m']],420);return null},
+  'rm -rf /':()=>{seq([['deleting /bin…','m'],['deleting /usr…','m'],['deleting /home…','m'],['deleting the internet…','no'],['just kidding. nothing was harmed. please don\'t do that.','ok']],450);return null},
+  'sudo rm -rf /':()=>CMDS['rm -rf /'](),
+  'self destruct':()=>{
+    const al=document.createElement('div');al.className='alarm';document.body.appendChild(al);
+    seq([['SELF-DESTRUCT SEQUENCE INITIATED','no'],['5'],['4'],['3'],['2'],['1'],['…'],['self-destruct aborted. who left this button here?','ok']],800);
+    setTimeout(()=>al.remove(),6400);return null},
+  selfdestruct:()=>CMDS['self destruct'](),
+  'do a barrel roll':()=>fx(()=>{if(!reduce)document.documentElement.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:1300,easing:'cubic-bezier(.6,0,.4,1)'})},'whee.'),
+  'barrel roll':()=>CMDS['do a barrel roll'](),
+  gravity:()=>fx(()=>{gravUntil=now()+6000},'disabling anti-gravity…'),
+  blackhole:()=>fx(()=>{holeUntil=now()+3200;setTimeout(warp,3200)},'singularity detected. hold on.'),
+  'black hole':()=>CMDS.blackhole(),
+  party:()=>fx(()=>{partyUntil=now()+8000;document.body.classList.add('party');setTimeout(()=>document.body.classList.remove('party'),8000)},'party mode: 8 seconds. go.'),
+  stealth:()=>fx(()=>{document.body.classList.add('stealth');setTimeout(()=>document.body.classList.remove('stealth'),8000)},'going dark for 8 seconds…'),
+  'lights off':()=>CMDS.stealth(),
+  glitch:()=>{for(let i=0;i<4;i++)setTimeout(glitch,i*260);return 'corrupting display…'},
+  rocket:()=>{seq([['   /\\'],['  |==|'],['  |  |'],[' /|##|\\'],['  /^^\\'],['T-3…'],['T-2…'],['T-1…'],['liftoff.','ok']],330);setTimeout(()=>{close();warp()},3600);return null},
+  launch:()=>CMDS.rocket(),
+  'beam me up':()=>fx(()=>{blink(900);document.body.classList.add('stealth');setTimeout(()=>{document.body.classList.remove('stealth');blink(300)},2200)},'energizing…'),
+  'beam me up scotty':()=>CMDS['beam me up'](),
+  'ping voyager':()=>{const km=voyager(Date.now());return `PING voyager-1 (${fmtN.format(Math.round(km))} km)\nround trip ≈ ${lightTime(km*2)}. please hold. we'll let you know.`},
+  'ssh voyager':()=>'connecting to voyager-1… link established.\nlatency: about 24 hours each way. type something and check back in two days.',
+  weather:()=>'local conditions in deep space: −270.4°C, 0% humidity, 2% chance of meteors.',
+  'time travel':()=>'error: flux capacitor not found.',
+  coffee:()=>['    ( (','     ) )','  ........','  |      |]','  \\      /','   `----\'','brewing… 418: i\'m a teapot.'].join('\n'),
+  teapot:()=>'418: i\'m a teapot.',
+  tableflip:()=>'(╯°□°)╯︵ ┻━┻',flip:()=>'(╯°□°)╯︵ ┻━┻',unflip:()=>'┬─┬ノ( º _ ºノ)',
+  shrug:()=>'¯\\_(ツ)_/¯',
+  fortune:()=>pick(FORTUNES),
+  joke:()=>pick(JOKES),
+  neofetch:()=>neofetch(),
+  'uname -a':()=>`MukulOS 2.0.42 mukul.ca stardust-kernel x86_64 GNU/Interstellar`,
+  uptime:()=>`up ${up.textContent}, 1 user (you), load average: 0.42, 0.42, 0.42`,
+  history:()=>hist.map((h,i)=>`  ${String(i+1).padStart(3)}  ${h}`).join('\n')||'no history. a clean slate.',
+  vim:()=>{inVim=true;return '~\n~\n~\n-- you are now in vim. good luck getting out. --'},
+  vi:()=>CMDS.vim(),
+  emacs:()=>'we do not speak of emacs here.',
+  'red pill':()=>fx(matrix,'welcome to the real world.'),
+  'blue pill':()=>'the story ends. you wake up in your bed and believe whatever you want to believe.',
+  konami:()=>'you know what to do.',
+  'ls classified':()=>'area51.txt   moon_landing_raw.mov   cake_recipe.txt   do_not_open/',
+  'cd classified':()=>'access denied. clearance level insufficient.',
+  'cat classified/area51.txt':()=>'ACCESS DENIED. this incident will be reported. (it will not.)',
+  'cat classified/cake_recipe.txt':()=>'the cake is a lie.',
+  'cat classified/moon_landing_raw.mov':()=>'cannot display binary file. but it was real. relax.',
+  'cd classified/do_not_open':()=>'you opened it. now you have to live with that.',
+  'cd ..':()=>'there is nothing above here. only stars.',
+  pwd:()=>'/home/guest/somewhere/in/space',
+  login:()=>'login: guest\npassword: *******\nlogin incorrect. it was never going to work.',
+  credits:()=>'built with stars, coffee and stubbornness.\nfont: Orbitron + Share Tech Mono.\nno visitors were harmed.',
+  secret:()=>"there are at least 50 of these. keep digging.",
+  hint:()=>pick(['try being polite to the machine.','the classics never die: xyzzy.','what would hal do?','gravity is just a suggestion.','some files are classified for a reason.','try asking for a sandwich. then try harder.']),
+  please:()=>'since you asked nicely: hint → try "gravity", "party" or "blackhole".',
+  'thank you':()=>'you are welcome, agent.',thanks:()=>'you are welcome, agent.',
+  'i love you':()=>'i know.',
+  cls:()=>CMDS.clear(),
+  'git push --force':()=>'ah yes, the nuclear option. denied.',
+  'git blame':()=>'it was the intern.',
+  'npm install':()=>'added 1,482 packages in 0.3s. 3 are vulnerable. 1,479 are unnecessary.',
+  'apt install happiness':()=>'E: unable to locate package happiness. try "coffee".',
+  dance:()=>'♪┏(・o･)┛♪┗ ( ･o･) ┓♪',
+  'cat .secret':()=>'↑ ↑ ↓ ↓ ← → ← → B A\n(on a phone: swipe ↑ ↑ ↓ ↓ ← → ← → anywhere, then tap twice)'
+});
+
 function run(){
   if(busy)return;
   const raw=cmd.value.trim();cmd.value='';
   print(`guest@mukul:~$ ${raw}`,'c');
   if(!raw)return;
   hist.push(raw);hi=hist.length;
-  const low=raw.toLowerCase();let res;
+  const low=raw.toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ');let res;
+  if(inVim){
+    if([':q',':q!',':wq',':x',':wq!','zz'].includes(low)){inVim=false;res='you escaped vim. few ever do.';}
+    else res='-- still in vim. there is no escape. (psst: :q) --';
+    print(res);return;
+  }
+  if(low.startsWith('cowsay ')){print(cowsay(raw.slice(7)));return;}
+  if(low.startsWith('cat ')&&!CMDS[low]){print(`cat: ${raw.slice(4)}: no such file. or is there?`);return;}
   if(low.startsWith('echo '))res=raw.slice(5);
+  else if(CMDS[low])res=CMDS[low]();
   else if(low.startsWith('sudo'))res='nice try. this incident will be reported. (it will not.)';
   else if(low==='decrypt')res="usage: decrypt <message>";
   else if(low.startsWith('decrypt ')){decryptOut(rot13(raw.slice(8)));res=null;}
