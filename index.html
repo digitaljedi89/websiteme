@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06070b">
+<meta name="description" content="mukul.ca">
+<title>Mukul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, cinematic, faintly classified — a front door at night that gives nothing away.
+   IDEA: a deep-space intelligence console: secure-channel HUD, intercept log, a probe at the edge of everything.
+   PICTURE: a full-bleed particle field that drifts toward your cursor; hidden warp, matrix rain and terminal.
+   COLOUR and TYPE: void black, starlight white, one icy accent; Orbitron for the name, Share Tech Mono for every readout.
+   LAYOUT: HUD rails top and bottom, the name dead centre, a ruled readout strip below. */
+:root{color-scheme:dark;--bg:#06070b;--ink:#e9edf4;--dim:#8a93a6;--faint:rgba(138,147,166,.55);--line:rgba(233,237,244,.14);--acc:#8fd8ff;--glass:rgba(8,10,16,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Share Tech Mono",ui-monospace,Menlo,monospace;overflow:hidden;-webkit-font-smoothing:antialiased;touch-action:none;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#field{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 50% 46%,rgba(143,216,255,.10),transparent 70%),radial-gradient(120% 90% at 50% 120%,rgba(20,40,70,.55),transparent 60%)}
+.scan{position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.scan::after{content:"";position:absolute;left:0;right:0;height:120px;top:-120px;background:linear-gradient(to bottom,transparent,rgba(143,216,255,.05),transparent);animation:sweep 7s linear infinite}
+@keyframes sweep{to{top:100%}}
+.flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(200,235,255,.9),rgba(143,216,255,.25) 30%,transparent 65%);opacity:0;transition:opacity .9s ease-out;z-index:4}
+.flash.on{opacity:1;transition:opacity .12s}
+.rx{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .4s}
+.rx.on{opacity:1}
+.rx i{position:absolute;background:rgba(143,216,255,.18)}
+.rx .h{left:0;right:0;height:1px}.rx .v{top:0;bottom:0;width:1px}
+.rx b{position:absolute;font:400 13px "Share Tech Mono",monospace;color:var(--acc);white-space:nowrap;opacity:.8}
+</style>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
+<div class="rx" id="rx" aria-hidden="true"><i class="h" id="rxh"></i><i class="v" id="rxv"></i><b id="rxl"></b></div>
+<div class="scan" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<style>
+.hud{position:fixed;z-index:2;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;padding:max(env(safe-area-inset-top),14px) max(4vw,16px) 0;font-size:13px;color:var(--dim);pointer-events:none;letter-spacing:.06em}
+.hud div{display:flex;gap:18px;flex-wrap:wrap}
+.hud span{white-space:nowrap}
+.hud em{font-style:normal;color:var(--ink)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:8px;box-shadow:0 0 10px var(--acc);animation:blink 1.6s steps(2) infinite;vertical-align:1px}
+@keyframes blink{50%{opacity:.25}}
+.hud .hl{display:grid;gap:5px}
+.trace{color:var(--acc);padding-left:15px;min-height:1.5em}
+.trace span{white-space:normal}
+@media(max-width:700px){.hud .opt{display:none}.hud{font-size:12.5px}}
+</style>
+<header class="hud" aria-hidden="true">
+  <div class="hl"><div><span><i class="dot"></i><em>SECURE CHANNEL</em></span><span class="opt">AES-256 · LINK STABLE</span></div><div class="trace" id="trace">TRACING CONNECTION…</div></div>
+  <div><span>SESSION <em id="sid">----</em></span><span>UPTIME <em id="up">00:00:00</em></span></div>
+</header>
+
+<style>
+.crn{position:fixed;z-index:2;width:22px;height:22px;border:0 solid rgba(143,216,255,.35);pointer-events:none}
+.crn.a{top:max(env(safe-area-inset-top),8px);left:8px;border-width:1px 0 0 1px}.crn.b{top:max(env(safe-area-inset-top),8px);right:8px;border-width:1px 1px 0 0}
+.crn.c{bottom:max(env(safe-area-inset-bottom),8px);left:8px;border-width:0 0 1px 1px}.crn.d{bottom:max(env(safe-area-inset-bottom),8px);right:8px;border-width:0 1px 1px 0}
+.side{position:fixed;z-index:2;top:50%;transform:translateY(-50%);font-size:13px;color:var(--faint);pointer-events:none;letter-spacing:.04em}
+.meters{left:max(3vw,16px);width:150px;display:grid;gap:12px}
+.meters div{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+.meters em{font-style:normal;color:var(--dim)}
+.meters u{grid-column:1/-1;height:3px;background:var(--line);text-decoration:none;position:relative;overflow:hidden}
+.meters u i{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.6;transition:width .6s}
+.meters h2{margin:0 0 2px;font:inherit;color:var(--dim)}
+.hexs{right:max(3vw,16px);height:46vh;width:220px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;text-align:right;line-height:1.6;mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 75%,transparent)}
+.hexs div{flex:none;white-space:nowrap}
+.hexs b{font-weight:400;color:var(--acc)}
+@media(max-width:1180px){.side{display:none}}
+</style>
+<i class="crn a" aria-hidden="true"></i><i class="crn b" aria-hidden="true"></i><i class="crn c" aria-hidden="true"></i><i class="crn d" aria-hidden="true"></i>
+<aside class="side meters" id="meters" aria-hidden="true"></aside>
+<aside class="side hexs" id="hexs" aria-hidden="true"></aside>
+
+<style>
+.stage{position:relative;z-index:2;height:100%;display:grid;grid-template-rows:1fr auto;padding:max(env(safe-area-inset-top),24px) max(5vw,18px) max(env(safe-area-inset-bottom),14px);pointer-events:none}
+.core{align-self:center;justify-self:center;text-align:center;display:grid;gap:clamp(18px,3.4vh,34px)}
+h1{margin:0;font:900 clamp(52px,14vw,176px)/1 Orbitron,system-ui,sans-serif;letter-spacing:.14em;margin-right:-.14em;text-shadow:0 0 40px rgba(143,216,255,.25);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+h1 span{display:inline-block;min-width:.72em}
+h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40px rgba(143,216,255,.25)}
+.redact{justify-self:center;pointer-events:auto;cursor:help;font-size:14px;color:var(--dim);letter-spacing:.08em;-webkit-tap-highlight-color:transparent}
+.redact s{text-decoration:none;background:var(--ink);color:transparent;border-radius:2px;padding:0 .15em;transition:background .35s,color .35s}
+.redact.open s{background:transparent;color:var(--acc)}
+</style>
+<main class="stage">
+  <div class="core">
+    <h1 id="name" aria-label="Mukul" title="Tap me">MUKUL</h1>
+    <p class="redact" id="redact" title="Clearance required">FILE 00-M // <s>NOTHING TO SEE HERE</s></p>
+
+<style>
+.readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);width:min(860px,92vw);justify-self:center;background:rgba(6,7,11,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cell{padding:14px 10px;text-align:center}
+.cell+.cell{border-left:1px solid var(--line)}
+.k{display:block;font-size:13px;color:var(--dim);letter-spacing:.06em}
+.v{display:block;font:400 clamp(18px,2.3vw,24px)/1.3 "Share Tech Mono",ui-monospace,monospace;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:.03em}
+.v small{font-size:.66em;color:var(--dim);margin-left:.4em}
+.v.acc{color:var(--acc)}
+@media(max-width:700px){
+  .readout{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cell,.cell+.cell{border:0}
+  .cell.wide{grid-column:1/-1;order:-1}
+  .cell:last-child{grid-column:1/-1}
+  .cell:not(.wide){border-top:1px solid var(--line)}
+  .cell:first-child{border-right:1px solid var(--line)}
+}
+</style>
+    <div class="readout" role="group" aria-label="Readout">
+      <div class="cell"><span class="k">YOUR TIME</span><span class="v acc" id="t">--:--</span></div>
+      <div class="cell"><span class="k">YOUR DATE</span><span class="v" id="d">---</span></div>
+      <div class="cell wide"><span class="k">VOYAGER 1 · FROM EARTH</span><span class="v" id="vd">--<small>KM</small></span></div>
+      <div class="cell"><span class="k">SIGNAL DELAY</span><span class="v" id="lt">--:--:--</span></div>
+    </div>
+  </div>
+
+<style>
+.low{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px 24px}
+.log{font-size:13px;line-height:1.55;color:var(--faint);height:calc(1.55em*5);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;mask-image:linear-gradient(to bottom,transparent,#000 60%)}
+.log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log b{font-weight:400;color:var(--acc)}
+.rcol{display:grid;justify-items:end;gap:12px}
+#radar{width:120px;height:120px}
+.spec{display:flex;gap:3px;align-items:flex-end;height:36px}
+.spec i{width:4px;background:var(--acc);opacity:.55;height:20%;transition:height .18s}
+.foot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;font-size:13px;color:var(--dim)}
+.foot span{white-space:nowrap}
+.key{pointer-events:auto;font:inherit;color:var(--dim);background:none;border:1px solid var(--line);border-radius:6px;min-width:44px;min-height:36px;padding:0 10px;cursor:pointer;transition:color .2s,border-color .2s}
+.key:hover,.key:focus-visible{color:var(--acc);border-color:var(--acc);outline:none}
+.seq{position:fixed;z-index:4;left:50%;bottom:calc(max(env(safe-area-inset-bottom),14px) + 64px);transform:translateX(-50%);display:flex;gap:10px;font:400 16px "Share Tech Mono",monospace;color:var(--faint);opacity:0;transition:opacity .3s;pointer-events:none}
+.seq.on{opacity:1}
+.seq span.hit{color:var(--acc);text-shadow:0 0 10px var(--acc)}
+.granted{position:fixed;z-index:5;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(22px,5vw,48px)/1 Orbitron,sans-serif;letter-spacing:.3em;color:var(--acc);text-shadow:0 0 30px var(--acc);opacity:0;transition:opacity .25s}
+.granted.on{opacity:1}
+@media(max-width:700px){.log,.rcol{display:none}.foot{justify-content:center;text-align:center}.foot .key{order:-1}.foot span{white-space:normal}}
+</style>
+  <div class="low">
+    <div class="log" id="log" aria-hidden="true"></div>
+    <div class="rcol" aria-hidden="true"><canvas id="radar" width="120" height="120"></canvas><div class="spec" id="spec"></div></div>
+    <footer class="foot">
+      <span>mukul.ca</span>
+      <span>Looking for one of us? You already have our address.</span>
+      <button class="key" id="key" aria-label="Open terminal" title="Terminal ( / )">&gt;_</button>
+    </footer>
+  </div>
+</main>
+<div class="seq" id="seq" aria-hidden="true"></div>
+<div class="granted" id="granted" aria-hidden="true">ACCESS GRANTED</div>
+
+<style>
+.term{position:fixed;z-index:6;left:50%;bottom:max(env(safe-area-inset-bottom),14px);width:min(760px,94vw);height:min(380px,56vh);transform:translate(-50%,calc(100% + 40px));transition:transform .35s cubic-bezier(.2,.8,.2,1);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6);user-select:text;-webkit-user-select:text;touch-action:auto}
+.term.open{transform:translate(-50%,0)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+.bar button{font:inherit;color:var(--dim);background:none;border:0;cursor:pointer;min-width:44px;min-height:32px}
+.bar button:hover{color:var(--acc)}
+.out{flex:1;overflow-y:auto;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .c{color:var(--acc)}.out .m{color:var(--dim)}.out .ok{color:#9be7a8}.out .no{color:#ff8a8a}
+.inrow{display:flex;gap:8px;align-items:center;padding:8px 14px 12px;border-top:1px solid var(--line)}
+.inrow label{color:var(--acc);font-size:14px;white-space:nowrap}
+.inrow input{flex:1;font:16px "Share Tech Mono",monospace;color:var(--ink);background:none;border:0;outline:none;caret-color:var(--acc)}
+</style>
+<section class="term" id="term" aria-label="Terminal" aria-hidden="true">
+  <div class="bar"><span>mukul.ca — tty0 — encrypted</span><button id="close" aria-label="Close terminal">esc</button></div>
+  <div class="out" id="out" aria-live="polite"></div>
+  <div class="inrow"><label for="cmd">guest@mukul:~$</label><input id="cmd" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" enterkeyhint="go"></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePtr=matchMedia('(pointer: fine)').matches;
+const fmtN=new Intl.NumberFormat('en-CA');
+const pad=n=>String(n).padStart(2,'0');
+const hex=n=>Array.from({length:n},()=>'0123456789ABCDEF'[Math.random()*16|0]).join('');
+const pick=a=>a[Math.random()*a.length|0];
+const term=$('term'),out=$('out'),cmd=$('cmd'),flash=$('flash'),seqEl=$('seq'),granted=$('granted');
+
+/* ---------- particle field: drift / warp / matrix ---------- */
+const cv=$('field'),cx=cv.getContext('2d');
+let W=0,H=0,dpr=1,pts=[],warpUntil=0,warpStart=0,rainUntil=0,cols=[];
+const ptr={x:-9999,y:-9999,on:false};
+const mk=()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.4+.4,tw:Math.random()*6.28,z:Math.random()});
+function size(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+  pts=Array.from({length:Math.round(Math.min(160,Math.max(60,W*H/9000)))},mk);
+  cols=Array.from({length:Math.ceil(W/16)},()=>Math.random()*-H);
+  if(reduce)frame(0);
+}
+function warpFrame(t){
+  const k=Math.min(1,(t-warpStart)/700),fade=Math.min(1,(warpUntil-t)/600),mx=W/2,my=H/2;
+  cx.fillStyle=`rgba(6,7,11,${.25+.5*(1-k)})`;cx.fillRect(0,0,W,H);
+  for(const p of pts){
+    const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy)||1,sp=(2+p.z*10)*(1+k*6)*(.4+d/Math.max(W,H));
+    const nx=p.x+dx/d*sp,ny=p.y+dy/d*sp;
+    cx.strokeStyle=`rgba(${190+p.z*60|0},230,255,${(.4+p.z*.6)*fade})`;cx.lineWidth=.6+p.z*1.6;
+    cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(nx,ny);cx.stroke();p.x=nx;p.y=ny;
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20){const a=Math.random()*6.283,r=Math.random()*40;p.x=mx+Math.cos(a)*r;p.y=my+Math.sin(a)*r;p.z=Math.random();}
+  }
+}
+const RAIN='アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>/#';
+function rainFrame(t){
+  const fade=Math.min(1,(rainUntil-t)/800);
+  cx.fillStyle='rgba(6,7,11,.12)';cx.fillRect(0,0,W,H);
+  cx.font='15px "Share Tech Mono",monospace';
+  cols.forEach((y,i)=>{
+    cx.fillStyle=`rgba(200,240,255,${.9*fade})`;cx.fillText(pick(RAIN),i*16,y);
+    cx.fillStyle=`rgba(143,216,255,${.5*fade})`;cx.fillText(pick(RAIN),i*16,y-16);
+    cols[i]=y>H+Math.random()*400?0:y+16;
+  });
+}
+function frame(t){
+  if(t<warpUntil){warpFrame(t);requestAnimationFrame(frame);return;}
+  if(warpUntil){warpUntil=0;pts=pts.map(mk);}
+  if(t<rainUntil){rainFrame(t);requestAnimationFrame(frame);return;}
+  if(rainUntil){rainUntil=0;cx.clearRect(0,0,W,H);}
+  cx.clearRect(0,0,W,H);
+  const link=Math.min(140,W/7);
+  for(const p of pts){
+    if(!reduce){
+      if(ptr.on){const dx=ptr.x-p.x,dy=ptr.y-p.y,d=Math.hypot(dx,dy);if(d<220&&d>1){const f=(220-d)/220*.035;p.vx+=dx/d*f;p.vy+=dy/d*f;}}
+      p.vx*=.985;p.vy*=.985;p.vx+=(Math.random()-.5)*.012;p.vy+=(Math.random()-.5)*.012;p.x+=p.vx;p.y+=p.vy;
+      if(p.x<-10)p.x=W+10;if(p.x>W+10)p.x=-10;if(p.y<-10)p.y=H+10;if(p.y>H+10)p.y=-10;
+    }
+    cx.fillStyle=`rgba(233,237,244,${.45+.35*Math.sin(t/900+p.tw)})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();
+  }
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+    const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y;
+    if(Math.abs(dx)>link||Math.abs(dy)>link)continue;
+    const d=Math.hypot(dx,dy);if(d>link)continue;
+    let o=(1-d/link)*.18;
+    if(ptr.on){const m=Math.hypot(ptr.x-(a.x+b.x)/2,ptr.y-(a.y+b.y)/2);if(m<200)o+=(1-m/200)*.35;}
+    cx.strokeStyle=`rgba(143,216,255,${o})`;cx.lineWidth=.6;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();
+  }
+  if(lock&&t<lock.until){
+    const p=lock.p,k=Math.min(1,(t-lock.start)/350),s=26-12*k,L=7,a=t>lock.until-400?(lock.until-t)/400:1;
+    cx.strokeStyle=`rgba(143,216,255,${.85*a})`;cx.lineWidth=1;cx.beginPath();
+    for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=p.x+sx*s,y=p.y+sy*s;cx.moveTo(x,y);cx.lineTo(x-sx*L,y);cx.moveTo(x,y);cx.lineTo(x,y-sy*L);}
+    cx.stroke();
+    if(k===1){cx.fillStyle=`rgba(143,216,255,${.8*a})`;cx.font='13px "Share Tech Mono",monospace';cx.fillText(lock.id,p.x+s+6,p.y-4);cx.fillStyle=`rgba(138,147,166,${.8*a})`;cx.fillText(lock.info,p.x+s+6,p.y+12);}
+  }
+  if(!reduce)requestAnimationFrame(frame);
+}
+let lock=null;
+if(!reduce)setInterval(()=>{
+  if(warpUntil||rainUntil||!pts.length)return;
+  const c=pts.filter(p=>p.x>60&&p.x<W-200&&p.y>80&&p.y<H-120);if(!c.length)return;
+  const now=performance.now();
+  lock={p:pick(c),start:now,until:now+2800,id:'OBJ-'+hex(4),info:pick(['TRACKING','TARGET LOCKED','ID: UNKNOWN','CLASS: DEBRIS','VEL 0.31c','SIGNAL WEAK','HOSTILE: NO'])};
+},4200);
+function blink(ms){flash.classList.add('on');setTimeout(()=>flash.classList.remove('on'),ms);}
+function warp(){
+  blink(180);
+  granted.classList.add('on');setTimeout(()=>granted.classList.remove('on'),1400);
+  if(reduce)return;
+  const t=performance.now();if(t<warpUntil)return;
+  warpStart=t;warpUntil=t+3200;setTimeout(()=>blink(140),3150);
+}
+function matrix(){if(reduce)return;rainUntil=performance.now()+9000;cx.clearRect(0,0,W,H);}
+addEventListener('resize',size);
+size();if(!reduce)requestAnimationFrame(frame);
+
+/* ---------- reticle ---------- */
+const rx=$('rx'),rxh=$('rxh'),rxv=$('rxv'),rxl=$('rxl');
+addEventListener('pointermove',e=>{
+  ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;
+  if(finePtr&&e.pointerType==='mouse'){
+    rx.classList.add('on');rxh.style.top=e.clientY+'px';rxv.style.left=e.clientX+'px';
+    rxl.style.left=(e.clientX+12)+'px';rxl.style.top=(e.clientY+10)+'px';
+    rxl.textContent=`X ${String(Math.round(e.clientX)).padStart(4,'0')}  Y ${String(Math.round(e.clientY)).padStart(4,'0')}`;
+  }
+});
+document.addEventListener('mouseleave',()=>{ptr.on=false;rx.classList.remove('on')});
+addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;if(!term.contains(e.target)){try{window.focus()}catch(_){}}});
+
+/* ---------- name decode + idle glitch ---------- */
+const nameEl=$('name'),WORD='MUKUL',GLYPHS='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+<>/';
+const paint=f=>nameEl.innerHTML=WORD.split('').map((c,i)=>`<span>${f(c,i)}</span>`).join('');
+function decode(){
+  if(reduce){paint(c=>c);return;}
+  let f=0;const lock=WORD.split('').map((_,i)=>8+i*5);
+  const step=()=>{paint((c,i)=>f>=lock[i]?c:pick(GLYPHS));if(f++<lock[lock.length-1])requestAnimationFrame(()=>setTimeout(step,28));};step();
+}
+nameEl.addEventListener('click',decode);decode();
+/* random glitches for as long as the page is open */
+function glitch(){
+  const count=Math.random()<.65?1:Math.random()<.75?2:3;
+  const hits=new Set();while(hits.size<count)hits.add(Math.random()*WORD.length|0);
+  const frames=4+Math.random()*7|0;let n=0;
+  nameEl.classList.add('gl');
+  const g=setInterval(()=>{
+    paint((c,j)=>hits.has(j)&&n<frames?pick(GLYPHS):c);
+    nameEl.style.transform=n<frames?`translate(${(Math.random()-.5)*6}px,${(Math.random()-.5)*3}px)`:'';
+    if(++n>frames){clearInterval(g);nameEl.classList.remove('gl');nameEl.style.transform='';}
+  },40+Math.random()*30);
+}
+if(!reduce)(function next(){setTimeout(()=>{if(!document.hidden)glitch();next();},1500+Math.random()*6500)})();
+$('redact').addEventListener('click',e=>e.currentTarget.classList.toggle('open'));
+
+/* ---------- HUD ---------- */
+const SID=hex(4)+'-'+hex(4),T_OPEN=Date.now();$('sid').textContent=SID;
+const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'local';
+
+/* ---------- visitor trace: their own IP + approx. location, shown only to them ---------- */
+const traceEl=$('trace');let who=null;
+function reveal(el,text){
+  if(reduce){el.textContent=text;return;}
+  let f=0;const end=text.length+12;
+  const step=()=>{el.textContent=text.split('').map((c,i)=>c===' '||f>i+12?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,24);};step();
+}
+async function getWho(){
+  try{const r=await fetch('/api/whoami',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.ip)return j;}}catch(_){}
+  try{const r=await fetch('https://get.geojs.io/v1/ip/geo.json');if(r.ok){const j=await r.json();
+    return {ip:j.ip,city:j.city,region:j.region,country:j.country_code,org:j.organization_name};}}catch(_){}
+  return null;
+}
+setTimeout(async()=>{
+  who=await getWho();
+  if(!who){reveal(traceEl,'TRACE FAILED · ORIGIN MASKED');return;}
+  const place=[who.city,who.region,who.country].filter(Boolean).join(', ').toUpperCase();
+  reveal(traceEl,`YOU: ${who.ip}${place?' · '+place:''}`);
+},1600);
+
+/* ---------- visitor clock ---------- */
+const fT=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const fD=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'});
+
+/* ---------- Voyager 1 (estimate) ----------
+   Anchor: 1 light-day (25,902,068,356 km) from Earth at 2026-11-18 10:16:07 UTC (NASA).
+   Outward drift ~16.9 km/s plus Earth's yearly swing (~0.82 AU, nearest ~June 9). */
+const C=299792.458,AU=149597870.7,YR=365.25*864e5;
+const T0=Date.UTC(2026,10,18,10,16,7),D0=25902068356,VS=16.9,AMP=0.82*AU,NEAR=Date.UTC(2026,5,9);
+const swing=t=>-AMP*Math.cos(2*Math.PI*(t-NEAR)/YR);
+const voyager=t=>D0+(t-T0)/1000*VS+swing(t)-swing(T0);
+const lightTime=km=>{const s=Math.round(km/C);return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
+const vd=$('vd'),lt=$('lt'),tEl=$('t'),dEl=$('d'),up=$('up');
+function tick(){
+  const now=Date.now();tEl.textContent=fT.format(now);dEl.textContent=fD.format(now);lt.textContent=lightTime(voyager(now));
+  const s=Math.floor((now-T_OPEN)/1000);up.textContent=`${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`;
+}
+const tickFast=()=>vd.innerHTML=`${fmtN.format(Math.round(voyager(Date.now())))}<small>KM</small>`;
+tick();tickFast();setInterval(tick,1000);setInterval(tickFast,reduce?1000:100);
+
+/* ---------- intercept log + spectrum ---------- */
+const logEl=$('log'),spec=$('spec');
+const LINES=[
+  ()=>`RELAY ${pick(['ALPHA','KILO','SIERRA','VEGA','ORION'])}-${Math.random()*90+10|0} handshake <b>OK</b>`,
+  ()=>`packet 0x${hex(4)} routed via node ${Math.random()*255|0}.${Math.random()*255|0}`,
+  ()=>`DSN carrier lock · 8.4 GHz · SNR ${(Math.random()*3+1).toFixed(1)} dB`,
+  ()=>`key rotation ${hex(8)} <b>COMPLETE</b>`,
+  ()=>`intercept ${hex(6)} · class: noise · discarded`,
+  ()=>`uplink window open · ${Math.random()*40+5|0} min remaining`,
+  ()=>`checksum ${hex(8)} verified`,
+  ()=>`perimeter sweep ${Math.random()*360|0}° · <b>CLEAR</b>`,
+  ()=>`telemetry frame ${Math.random()*99999|0} received · VGR1`,
+  ()=>`ghost protocol idle · ${Math.random()*9+1|0} listeners`
+];
+function logLine(){
+  const d=document.createElement('div');const ts=new Date();
+  d.innerHTML=`[${pad(ts.getHours())}:${pad(ts.getMinutes())}:${pad(ts.getSeconds())}] ${pick(LINES)()}`;
+  logEl.appendChild(d);while(logEl.children.length>8)logEl.firstChild.remove();
+}
+for(let i=0;i<5;i++)logLine();
+if(!reduce)(function loop(){logLine();setTimeout(loop,1400+Math.random()*2600)})();
+spec.innerHTML=Array.from({length:16},()=>'<i></i>').join('');
+const bars=[...spec.children];
+if(!reduce)setInterval(()=>bars.forEach((b,i)=>b.style.height=(15+Math.abs(Math.sin(Date.now()/600+i*.7))*55+Math.random()*30)+'%'),180);
+
+/* ---------- side panels ---------- */
+const meters=$('meters'),hexs=$('hexs');
+const MET=[['CPU',38],['MEM',61],['NET',24],['ENC',97],['SIG',72]];
+meters.innerHTML='<h2>SYSTEM</h2>'+MET.map(([n,v])=>`<div><span>${n}</span><em>${v}%</em><u><i style="width:${v}%"></i></u></div>`).join('');
+const mRows=[...meters.querySelectorAll('div')];
+if(!reduce)setInterval(()=>MET.forEach((m,i)=>{
+  if(m[0]==='ENC')m[1]=96+Math.random()*4|0;else m[1]=Math.max(4,Math.min(98,m[1]+(Math.random()-.5)*18|0));
+  mRows[i].querySelector('em').textContent=m[1]+'%';mRows[i].querySelector('i').style.width=m[1]+'%';
+}),900);
+function hexLine(){
+  const d=document.createElement('div');
+  const bytes=Array.from({length:6},()=>hex(2));if(Math.random()<.15){const j=Math.random()*6|0;bytes[j]=`<b>${bytes[j]}</b>`;}
+  d.innerHTML=`${bytes.join(' ')}&nbsp;&nbsp;0x${hex(4)}`;hexs.appendChild(d);while(hexs.children.length>40)hexs.firstChild.remove();
+}
+for(let i=0;i<30;i++)hexLine();
+if(!reduce)setInterval(hexLine,240);
+
+/* ---------- radar ---------- */
+const rc=$('radar'),rg=rc.getContext('2d');
+(()=>{const r=Math.min(devicePixelRatio||1,2);rc.width=120*r;rc.height=120*r;rg.scale(r,r);})();
+let blips=[];
+function radar(t){
+  const C2=60,R=56,ang=(t/2200)%(Math.PI*2);
+  rg.clearRect(0,0,120,120);
+  rg.strokeStyle='rgba(143,216,255,.22)';rg.lineWidth=1;
+  for(const f of[1,.66,.33]){rg.beginPath();rg.arc(C2,C2,R*f,0,6.283);rg.stroke();}
+  rg.beginPath();rg.moveTo(C2-R,C2);rg.lineTo(C2+R,C2);rg.moveTo(C2,C2-R);rg.lineTo(C2,C2+R);rg.stroke();
+  for(let i=0;i<24;i++){const a=ang-i*.035;rg.strokeStyle=`rgba(143,216,255,${.5*(1-i/24)})`;rg.beginPath();rg.moveTo(C2,C2);rg.lineTo(C2+Math.cos(a)*R,C2+Math.sin(a)*R);rg.stroke();}
+  if(Math.random()<.012&&blips.length<4){const a=Math.random()*6.283,d=Math.random()*R*.9+4;blips.push({x:C2+Math.cos(a)*d,y:C2+Math.sin(a)*d,a,life:1});}
+  blips.forEach(b=>{let da=(ang-b.a)%(6.283);if(da<0)da+=6.283;if(da<.08)b.life=1;b.life-=.004;
+    rg.fillStyle=`rgba(200,240,255,${Math.max(0,b.life)})`;rg.beginPath();rg.arc(b.x,b.y,2,0,6.283);rg.fill();});
+  blips=blips.filter(b=>b.life>0);
+  if(!reduce)requestAnimationFrame(radar);
+}
+requestAnimationFrame(radar);
+
+/* ---------- konami (keys or swipes) ---------- */
+const KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+const GLY={ArrowUp:'▲',ArrowDown:'▼',ArrowLeft:'◀',ArrowRight:'▶',b:'B',a:'A'};
+let kp=0,seqTimer=0;
+seqEl.innerHTML=KON.map(k=>`<span>${GLY[k]}</span>`).join('');
+const seqSpans=[...seqEl.children];
+function showSeq(){
+  seqSpans.forEach((s,i)=>s.classList.toggle('hit',i<kp));
+  seqEl.classList.toggle('on',kp>0);clearTimeout(seqTimer);
+  if(kp>0)seqTimer=setTimeout(()=>{kp=0;showSeq()},3500);
+}
+function feed(k){
+  if(k===KON[kp])kp++;
+  else if(k==='ArrowUp')kp=(kp>=2&&KON[kp]==='ArrowDown')?2:1;
+  else kp=0;
+  if(kp===KON.length){kp=0;showSeq();warp();return;}
+  showSeq();
+}
+document.addEventListener('keydown',e=>{
+  if(e.target===cmd)return;
+  if(e.key==='Escape'&&term.classList.contains('open')){close();return;}
+  if(e.key==='/'||e.key==='`'){e.preventDefault();open();return;}
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(GLY[k]){if(k.startsWith('Arrow'))e.preventDefault();feed(k);}
+},true);
+let sx=0,sy=0,st=0,tracking=false;
+document.addEventListener('touchstart',e=>{if(term.contains(e.target)){tracking=false;return;}tracking=true;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
+document.addEventListener('touchmove',e=>{if(tracking&&e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener('touchend',e=>{
+  setTimeout(()=>ptr.on=false,600);
+  if(!tracking)return;tracking=false;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Date.now()-st>900)return;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24){if(kp>=8)feed(KON[kp]);return;}
+  feed(Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp'));
+},{passive:true});
+
+/* ---------- terminal ---------- */
+let hist=[],hi=0,booted=false,busy=false;
+function print(txt,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=txt;out.appendChild(d);out.scrollTop=out.scrollHeight;return d;}
+function seq(lines,gap=320){busy=true;lines.forEach(([txt,cls],i)=>setTimeout(()=>{print(txt,cls);if(i===lines.length-1)busy=false;},gap*(i+1)));}
+function open(){
+  term.classList.add('open');term.setAttribute('aria-hidden','false');
+  if(!booted){booted=true;print(`mukul.ca secure console v2.0 — session ${SID}`,'m');print("link established. type 'help' to begin.",'m');}
+  setTimeout(()=>cmd.focus(),60);
+}
+function close(){term.classList.remove('open');term.setAttribute('aria-hidden','true');cmd.blur();}
+$('key').addEventListener('click',()=>term.classList.contains('open')?close():open());
+$('close').addEventListener('click',close);
+const rot13=s=>s.replace(/[a-z]/gi,c=>String.fromCharCode((c<='Z'?90:122)>=(c=c.charCodeAt(0)+13)?c:c-26));
+function decryptOut(text){
+  const d=print('');let f=0;const n=text.length,end=n*2+10;busy=true;
+  const step=()=>{d.textContent=text.split('').map((c,i)=>c===' '||f>i*2+10?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,30);else busy=false;};step();
+}
+const CMDS={
+  help:()=>['available commands:','  whoami      who are you?','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console'].join('\n'),
+  whoami:()=>who?[`guest — clearance: VISITOR`,`  ip         ${who.ip}`,`  location   ${[who.city,who.region,who.country].filter(Boolean).join(', ')||'unknown'} (approx.)`,...(who.org?[`  network    ${who.org}`]:[]),`  time zone  ${zone}`,`relax. this is only shown to you, and nothing is saved.`].join('\n'):`guest — connecting from the ${zone} time zone. origin masked.`,
+  status:()=>[`SESSION     ${SID}`,`CHANNEL     encrypted · AES-256`,`LINK        stable`,`LISTENERS   ${Math.random()*6+2|0}`,`THREAT      none detected`,`COFFEE      critically low`].join('\n'),
+  scan:()=>{seq([['initiating perimeter sweep…','m'],['sector 01 ········· clear'],['sector 02 ········· clear'],['sector 03 ········· clear'],['sector 04 ········· 1 anomaly'],['  → anomaly identified: you.','c'],['sweep complete. no threats. one curious visitor.','ok']]);return null},
+  trace:()=>{const hops=Array.from({length:5},(_,i)=>[` ${i+1}  ${Math.random()*223+1|0}.${Math.random()*255|0}.${Math.random()*255|0}.${Math.random()*255|0}   ${(Math.random()*40+4*i).toFixed(1)} ms`]);seq([['tracing route to mukul.ca…','m'],...hops,[' 6  * * *   request timed out'],['trace failed: origin masked.','no']],380);return null},
+  intel:()=>pick([
+    'BRIEFING: Voyager 1 runs on about 1/10,000th the memory of a modern phone. it is still talking to us.',
+    'BRIEFING: a signal sent to Voyager 1 right now arrives tomorrow.',
+    'BRIEFING: there are more stars in the universe than grains of sand on every beach on Earth.',
+    'BRIEFING: the Golden Record aboard Voyager carries greetings in 55 languages.',
+    'BRIEFING: light from the Sun is about 8 minutes and 20 seconds old when it reaches you.',
+    'BRIEFING: nothing to report. which is exactly what we would say.'
+  ]),
+  voyager:()=>{const km=voyager(Date.now());return [`VOYAGER 1`,`  launched     5 Sep 1977`,`  distance     ~${fmtN.format(Math.round(km))} km from Earth`,`  in AU        ~${(km/AU).toFixed(2)}`,`  signal       ${lightTime(km)} one way at light speed`,`  crossed one light-day from Earth on 18 Nov 2026.`].join('\n')},
+  warp:()=>{setTimeout(()=>{close();warp()},250);return 'engaging…'},
+  matrix:()=>{setTimeout(()=>{close();matrix()},250);return 'wake up…'},
+  ls:()=>'transmissions/   stars/   classified/   .secret',
+  'ls -a':()=>'.   ..   transmissions/   stars/   classified/   .secret',
+  'cat .secret':()=>'↑ ↑ ↓ ↓ ← → ← → B A\n(on a phone: swipe ↑ ↑ ↓ ↓ ← → ← → anywhere, then tap twice)',
+  'cd transmissions':()=>'access denied. transmissions are for family.',
+  'cd classified':()=>'access denied. clearance level insufficient.',
+  'cd stars':()=>"there are too many to list. try 'warp'.",
+  hack:()=>'access denied. nice try.',
+  mail:()=>'Looking for one of us? You already have our address.',
+  hello:()=>'hello, traveller.',hi:()=>'hello, traveller.',
+  ping:()=>'pong.',date:()=>new Date().toDateString(),time:()=>`${new Date().toLocaleString()}  (${zone})`,
+  exit:()=>{setTimeout(close,150);return 'closing link.'},
+  clear:()=>{out.innerHTML='';return null}
+};
+function run(){
+  if(busy)return;
+  const raw=cmd.value.trim();cmd.value='';
+  print(`guest@mukul:~$ ${raw}`,'c');
+  if(!raw)return;
+  hist.push(raw);hi=hist.length;
+  const low=raw.toLowerCase();let res;
+  if(low.startsWith('echo '))res=raw.slice(5);
+  else if(low.startsWith('sudo'))res='nice try. this incident will be reported. (it will not.)';
+  else if(low==='decrypt')res="usage: decrypt <message>";
+  else if(low.startsWith('decrypt ')){decryptOut(rot13(raw.slice(8)));res=null;}
+  else if(CMDS[low])res=CMDS[low]();
+  else res=`command not found: ${raw.split(' ')[0]}. try 'help'.`;
+  if(res!=null)print(res);
+}
+cmd.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run();return;}
+  if(e.key==='Escape'){close();return;}
+  if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);cmd.value=hist[hi];}
+  if(e.key==='ArrowDown'&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||'';}
+});
+}
+</script>
+</body>
+</html>
