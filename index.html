@@ -154,6 +154,10 @@ h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40p
 .seq span.hit{color:var(--acc);text-shadow:0 0 10px var(--acc)}
 .granted{position:fixed;z-index:5;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(22px,5vw,48px)/1 Orbitron,sans-serif;letter-spacing:.3em;color:var(--acc);text-shadow:0 0 30px var(--acc);opacity:0;transition:opacity .25s}
 .granted.on{opacity:1}
+@media(max-width:700px){
+  .readout,.file{display:none}
+  .core{position:fixed;inset:0;display:grid;place-items:center;align-content:center;pointer-events:none}
+}
 @media(max-width:700px){.log,.rcol{display:none}.foot{justify-content:center;text-align:center}.foot .key{order:-1}.foot span{white-space:normal}}
 </style>
   <div class="low">
