@@ -7,6 +7,8 @@ export default async (request, context) => {
     city: g.city || null,
     region: (g.subdivision && (g.subdivision.code || g.subdivision.name)) || null,
     country: (g.country && g.country.code) || null,
+    lat: typeof g.latitude === "number" ? g.latitude : null,
+    lon: typeof g.longitude === "number" ? g.longitude : null,
     org: null
   };
   return new Response(JSON.stringify(body), {

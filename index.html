@@ -90,7 +90,7 @@ body.stealth .stage,body.stealth .hud,body.stealth .side,body.stealth .crn,body.
 .hexs{right:max(3vw,16px);height:46vh;width:220px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;text-align:right;line-height:1.6;mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 75%,transparent)}
 .hexs div{flex:none;white-space:nowrap}
 .hexs b{font-weight:400;color:var(--acc)}
-@media(max-width:1180px){.side{display:none}}
+@media(max-width:1399px){.side{display:none}}
 </style>
 <i class="crn a" aria-hidden="true"></i><i class="crn b" aria-hidden="true"></i><i class="crn c" aria-hidden="true"></i><i class="crn d" aria-hidden="true"></i>
 <aside class="side meters" id="meters" aria-hidden="true"></aside>
@@ -102,17 +102,19 @@ body.stealth .stage,body.stealth .hud,body.stealth .side,body.stealth .crn,body.
 h1{margin:0;font:900 clamp(52px,14vw,176px)/1 Orbitron,system-ui,sans-serif;letter-spacing:.14em;margin-right:-.14em;text-shadow:0 0 40px rgba(143,216,255,.25);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 h1 span{display:inline-block;min-width:.72em}
 h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40px rgba(143,216,255,.25)}
-.file{justify-self:center;margin:0;max-width:min(860px,92vw);min-height:1.6em;pointer-events:auto;cursor:pointer;font-size:14px;color:var(--dim);letter-spacing:.08em;text-wrap:balance;-webkit-tap-highlight-color:transparent;transition:color .3s}
+.file{justify-self:center;margin:0;width:min(860px,92vw);text-align:center;min-height:1.6em;pointer-events:auto;cursor:pointer;font-size:14px;color:var(--dim);letter-spacing:.08em;text-wrap:balance;-webkit-tap-highlight-color:transparent;transition:color .3s}
 .file.inc{color:var(--acc);text-shadow:0 0 12px rgba(143,216,255,.45)}
 .file.blink{animation:blink 0.5s steps(2) infinite}
 </style>
 <main class="stage">
   <div class="core">
     <h1 id="name" aria-label="Mukul" title="Tap me">MUKUL</h1>
-    <p class="file" id="file" title="Tap for a transmission">FILE ---- // COMPILING DOSSIER…</p>
+    <p class="file" id="file" title="Tap for a transmission"></p>
 
 <style>
-.readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);width:min(860px,92vw);justify-self:center;background:rgba(6,7,11,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);width:min(460px,92vw);transition:width .5s ease;justify-self:center;background:rgba(6,7,11,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.readout.vy-on{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);width:min(860px,92vw)}
+.cell[hidden]{display:none}
 .cell{padding:14px 10px;text-align:center}
 .cell+.cell{border-left:1px solid var(--line)}
 .k{display:block;font-size:13px;color:var(--dim);letter-spacing:.06em}
@@ -131,20 +133,16 @@ h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40p
     <div class="readout" role="group" aria-label="Readout">
       <div class="cell"><span class="k">YOUR TIME</span><span class="v acc" id="t">--:--</span></div>
       <div class="cell"><span class="k">YOUR DATE</span><span class="v" id="d">---</span></div>
-      <div class="cell wide"><span class="k">VOYAGER 1 · FROM EARTH</span><span class="v" id="vd">--<small>KM</small></span></div>
-      <div class="cell"><span class="k">SIGNAL DELAY</span><span class="v" id="lt">--:--:--</span></div>
+      <div class="cell wide vy" hidden><span class="k">VOYAGER 1 · FROM EARTH</span><span class="v" id="vd">--<small>KM</small></span></div>
+      <div class="cell vy" hidden><span class="k">SIGNAL DELAY</span><span class="v" id="lt">--:--:--</span></div>
     </div>
   </div>
 
 <style>
-.low{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px 24px}
+.low{display:grid;grid-template-columns:minmax(0,1fr);align-items:end;gap:14px 24px}
 .log{font-size:13px;line-height:1.55;color:var(--faint);height:calc(1.55em*5);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;mask-image:linear-gradient(to bottom,transparent,#000 60%)}
 .log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .log b{font-weight:400;color:var(--acc)}
-.rcol{display:grid;justify-items:end;gap:12px}
-#radar{width:120px;height:120px}
-.spec{display:flex;gap:3px;align-items:flex-end;height:36px}
-.spec i{width:4px;background:var(--acc);opacity:.55;height:20%;transition:height .18s}
 .foot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;font-size:13px;color:var(--dim)}
 .foot span{white-space:nowrap}
 .key{pointer-events:auto;font:inherit;color:var(--dim);background:none;border:1px solid var(--line);border-radius:6px;min-width:44px;min-height:36px;padding:0 10px;cursor:pointer;transition:color .2s,border-color .2s}
@@ -158,11 +156,10 @@ h1.gl{text-shadow:-3px 0 rgba(255,60,90,.55),3px 0 rgba(143,216,255,.75),0 0 40p
   .readout,.file{display:none}
   .core{position:fixed;inset:0;display:grid;place-items:center;align-content:center;pointer-events:none}
 }
-@media(max-width:700px){.log,.rcol{display:none}.foot{justify-content:center;text-align:center}.foot .key{order:-1}.foot span{white-space:normal}}
+@media(max-width:700px){.log{display:none}.foot{justify-content:center;text-align:center}.foot .key{order:-1}.foot span{white-space:normal}}
 </style>
   <div class="low">
     <div class="log" id="log" aria-hidden="true"></div>
-    <div class="rcol" aria-hidden="true"><canvas id="radar" width="120" height="120"></canvas><div class="spec" id="spec"></div></div>
     <footer class="foot">
       <span>mukul.ca</span>
       <span>Looking for one of us? You already have our address.</span>
@@ -336,24 +333,62 @@ function reveal(el,text){
   let f=0;const end=text.length+12;
   const step=()=>{el.textContent=text.split('').map((c,i)=>c===' '||f>i+12?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,24);};step();
 }
+const fmtC=(la,lo,d)=>`${Math.abs(la).toFixed(d)}°${la>=0?'N':'S'} ${Math.abs(lo).toFixed(d)}°${lo>=0?'E':'W'}`;
 async function getWho(){
   try{const r=await fetch('/api/whoami',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.ip)return j;}}catch(_){}
   try{const r=await fetch('https://get.geojs.io/v1/ip/geo.json');if(r.ok){const j=await r.json();
-    return {ip:j.ip,city:j.city,region:j.region,country:j.country_code,org:j.organization_name};}}catch(_){}
+    return {ip:j.ip,city:j.city,region:j.region,country:j.country_code,org:j.organization_name,lat:+j.latitude,lon:+j.longitude};}}catch(_){}
   return null;
 }
 setTimeout(async()=>{
   who=await getWho();
-  if(!txBusy)reveal(fileEl,fileText());
   if(!who){reveal(traceEl,'TRACE FAILED · ORIGIN MASKED');return;}
   const place=[who.city,who.region,who.country].filter(Boolean).join(', ').toUpperCase();
-  reveal(traceEl,`YOU: ${who.ip}${place?' · '+place:''}`);
+  const coords=isFinite(who.lat)&&isFinite(who.lon)&&(who.lat||who.lon)?' · '+fmtC(who.lat,who.lon,2):'';
+  reveal(traceEl,`YOU: ${who.ip}${place?' · '+place:''}${coords}`);
 },1600);
 
-/* ---------- the visitor's file + incoming transmissions ---------- */
+/* ---------- precise location (opt-in, via the "locate" command) ---------- */
+async function reverseGeo(la,lo){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${la}&lon=${lo}`,{headers:{'Accept-Language':'en'}});
+    if(r.ok){const a=(await r.json()).address||{};
+      const hood=a.neighbourhood||a.suburb||a.quarter||a.city_district||a.residential||null;
+      const city=a.city||a.town||a.village||a.municipality||null;
+      if(hood||city)return {hood,city,region:a.state||null};}
+  }catch(_){}
+  try{
+    const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=en`);
+    if(r.ok){const j=await r.json();return {hood:j.locality&&j.locality!==j.city?j.locality:null,city:j.city||j.locality||null,region:j.principalSubdivision||null};}
+  }catch(_){}
+  return null;
+}
+function locate(){
+  if(!navigator.geolocation||!window.isSecureContext)return 'no positioning hardware detected on this link.';
+  busy=true;
+  print('requesting satellite uplink…','m');
+  print('(your browser will ask permission. this stays on your screen and is never saved.)','m');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
+    print('triangulating… ████████████ 100%');
+    const p=await reverseGeo(la,lo);
+    const lines=[['TARGET ACQUIRED.','ok']];
+    if(p&&p.hood)lines.push([`  neighbourhood  ${p.hood}`]);
+    if(p&&p.city)lines.push([`  city           ${p.city}${p.region?', '+p.region:''}`]);
+    lines.push([`  coordinates    ${fmtC(la,lo,5)}`],[`  accuracy       ±${Math.round(ac)} m`],['relax. nobody else can see this.','m']);
+    seq(lines,280);
+    blink(220);
+    const label=[p&&p.hood,p&&p.city].filter(Boolean).join(', ').toUpperCase();
+    reveal(traceEl,`TARGET ACQUIRED: ${label?label+' · ':''}${fmtC(la,lo,4)} ±${Math.round(ac)}M`);
+  },err=>{
+    print(err.code===1?'permission denied. target evaded capture.':'satellite lock failed. try again with a clear view of the sky.','no');busy=false;
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  return null;
+}
+
+/* ---------- incoming transmissions (line under the name; empty between messages) ---------- */
 const fileEl=$('file');
-let visits=1,last=null,txBusy=false;
-try{visits=(+localStorage.getItem('mk_v')||0)+1;last=+localStorage.getItem('mk_t')||null;localStorage.setItem('mk_v',visits);localStorage.setItem('mk_t',Date.now());}catch(_){}
+let txBusy=false;
 function device(){
   const u=navigator.userAgent;
   if(/iPhone/.test(u))return'IPHONE';
@@ -365,33 +400,77 @@ function device(){
   if(/Linux/.test(u))return'LINUX';
   return'UNIDENTIFIED';
 }
-function ago(ms){const m=ms/6e4;if(m<2)return'MOMENTS AGO';if(m<60)return`${m|0} MIN AGO`;const h=m/60;if(h<24)return`${h|0} HR AGO`;const d=h/24|0;return`${d} DAY${d>1?'S':''} AGO`;}
-function fileText(){
-  const loc=who&&who.city?who.city.toUpperCase():'UNKNOWN';
-  const v=visits<=1||!last?'FIRST CONTACT':`VISIT ${pad(visits)} · LAST SEEN ${ago(Date.now()-last)}`;
-  return `FILE ${SID.slice(0,4)} // SUBJECT LOCATED: ${loc} · DEVICE: ${device()} · ${v}`;
-}
 const MSGS=[
-  'THE EAGLE HAS LANDED.','VOYAGER SAYS HI.','STARS ARE ALIGNED. PROCEED.','DO NOT FEED THE ALGORITHMS.',
-  'THIS MESSAGE WILL SELF-DESTRUCT.','WE SEE YOU. (KIDDING.) (MOSTLY.)','REMEMBER TO HYDRATE, AGENT.',
-  'SIGNAL RECEIVED FROM 25.9 BILLION KM.','THE COFFEE IS A LIE.','NOTHING TO SEE HERE. MOVE ALONG.',
-  'PLEASE STAND BY.','IF YOU CAN READ THIS, YOU ARE TOO CLOSE.','ALL SYSTEMS NOMINAL. MOSTLY.',
-  'THE BIRD IS IN THE NEST. REPEAT: THE BIRD IS IN THE NEST.','HAVE YOU TRIED TURNING IT OFF AND ON AGAIN?',
-  'ENCRYPTION KEY: ********. NICE TRY.','TRANSMISSION ENDS.'
+'THE EAGLE HAS LANDED.','VOYAGER SAYS HI.','STARS ARE ALIGNED. PROCEED.','DO NOT FEED THE ALGORITHMS.','THIS MESSAGE WILL SELF-DESTRUCT.',
+'WE SEE YOU. (KIDDING.) (MOSTLY.)','REMEMBER TO HYDRATE, AGENT.','SIGNAL RECEIVED FROM 25.9 BILLION KM.','THE COFFEE IS A LIE.','NOTHING TO SEE HERE. MOVE ALONG.',
+'PLEASE STAND BY.','IF YOU CAN READ THIS, YOU ARE TOO CLOSE.','ALL SYSTEMS NOMINAL. MOSTLY.','THE BIRD IS IN THE NEST. REPEAT: THE BIRD IS IN THE NEST.',
+'HAVE YOU TRIED TURNING IT OFF AND ON AGAIN?','ENCRYPTION KEY: ********. NICE TRY.','TRANSMISSION ENDS.','THE MOON IS STILL THERE. WE CHECKED.',
+'MISSION CONTROL REQUESTS MORE SNACKS.','DO NOT PRESS THE RED BUTTON. THERE IS NO RED BUTTON.','THE PIGEON HAS BEEN DEPLOYED.',
+'ALIENS CALLED. THEY WANT THEIR SIGNAL BACK.','SATELLITE 7 IS SULKING AGAIN.','YOUR PRESENCE HAS BEEN NOTED. AND APPROVED.',
+'WEATHER IN ORBIT: CLEAR, COLD, VERY QUIET.','REMINDER: STRETCH YOUR LEGS, OPERATIVE.','THE CAKE IS SAFE. FOR NOW.',
+'CODE GREEN. NO IDEA WHAT THAT MEANS.','AGENT, YOUR SHOELACE IS UNTIED. (CHECK.)','STATIC DETECTED. PROBABLY NOTHING.',
+'THE KETTLE IS ON. STAND BY.','NEW ORDERS: TAKE A NAP.','THE NUMBERS ARE IN. THEY ARE STILL NUMBERS.','PING. PING. ANYONE?',
+'THE WIFI PASSWORD HAS NOT CHANGED. OR HAS IT?','WE ARE NOT SAYING IT WAS ALIENS. BUT IT WAS ALIENS.','ORBIT STABLE. MOOD STABLE.',
+'BEEP BOOP. TRANSLATION: HELLO.','THE PLANTS HAVE BEEN WATERED. PROBABLY.','HOUSTON, WE HAVE A SNACK SHORTAGE.','INITIATING VIBE CHECK… PASSED.',
+'PLEASE DO NOT TAP THE GLASS.','THE STARS SEND THEIR REGARDS.','THIS IS NOT A DRILL. IT IS A TRANSMISSION.','ROGER THAT. WHO IS ROGER?',
+'A COMET WAS SEEN. IT DID NOT STOP.','MESSAGE RECEIVED 0.0003 SECONDS AGO. FRESH.','THE ROBOTS ARE FRIENDLY TODAY.','DECODER RING NOT INCLUDED.',
+'THE SPACE STATION SAYS HI. LOUDLY.','THE COSMOS IS 13.8 BILLION YEARS OLD. LOOKING GOOD.','TELESCOPE POINTED AT YOU. WAVING.',
+'GRAVITY IS STILL WORKING. YOU ARE WELCOME.','THE BLACK HOLE IS BEHAVING.','NEW HIGH SCORE DETECTED SOMEWHERE.','STATUS: CAFFEINATED.',
+'SOMEONE LEFT THE AIRLOCK OPEN. CLOSED NOW.','PLEASE RETURN ALL BORROWED STARS.','THE SIGNAL IS STRONG WITH THIS ONE.',
+'COUNTING STARS… LOST COUNT. STARTING OVER.','THE MARTIANS SAY THE ROVER IS CUTE.','PACKET LOSS: 0%. SNACK LOSS: 100%.',
+'IT IS ALWAYS NIGHT SOMEWHERE. TODAY IT IS HERE.','LOW BATTERY WARNING. NOT YOURS. OURS.','ANTENNA ADJUSTED. SIGNAL IMPROVED BY 2%.',
+'THE MILKY WAY IS ROUGHLY 100,000 LIGHT-YEARS ACROSS. WE WALKED IT.','RECEIVED: ONE (1) GOOD VIBE.','SECTOR CLEAR. CARRY ON.',
+'DO NOT TRUST THE TOASTER.','A DUCK WAS SPOTTED. NO FURTHER DETAILS.','THE MAINFRAME IS NAPPING. SHH.','LIGHTSPEED NOT YET ACHIEVED. WORKING ON IT.',
+'ALL QUIET ON THE ORBITAL FRONT.','NEBULA LOOKING EXTRA FLUFFY TODAY.','DRONE 3 REQUESTS A RAISE.','SECRET HANDSHAKE UPDATED. MEMO TO FOLLOW.',
+'YOU HAVE BEEN PROMOTED TO HONORARY ASTRONAUT.','THE STARS ARE OUT. SO ARE WE.','THE PRINTER IS JAMMED. AGAIN. IN SPACE.',
+'ESTIMATED TIME TO NEXT TRANSMISSION: SOON-ISH.','ASTEROID 4031 SENDS NO REGARDS. RUDE.','THIS MESSAGE WAS ENCRYPTED BY A CAT.',
+'CALIBRATING… CALIBRATING… CALIBRATED.','DEEP SPACE NETWORK: ONLINE. DEEP THOUGHTS: LOADING.','NEW SIGNAL. IT SAYS "MEOW".',
+'THE CONSTELLATIONS HAVE BEEN RE-ALPHABETIZED.','PLEASE KEEP HANDS AND FEET INSIDE THE BROWSER.','LAST KNOWN POSITION: RIGHT HERE.',
+'THE TELEMETRY LOOKS GREAT. WE THINK.','MISSION STATUS: GOING SWIMMINGLY. NO WATER INVOLVED.','PROBE REPORTS: IT IS VERY BIG OUT HERE.',
+'THE RADIO IS PICKING UP SMOOTH JAZZ. INVESTIGATING.','THE ORBIT HAS BEEN DOUBLE-CHECKED. TRIPLE, ACTUALLY.','STAND BY FOR AWESOME.',
+'SIGNAL FAINT BUT CHEERFUL.','THE BACKUP OF THE BACKUP IS BACKED UP.','A STAR WAS BORN TODAY. CONGRATS TO THE NEBULA.',
+'SOLAR WIND: BREEZY. HAT ADVISED.','THE AUTOPILOT HAS OPINIONS.','FUEL: ADEQUATE. COOKIES: INADEQUATE.','ALL CAMERAS POINTED AT THE MOON. IT POSED.',
+'TODAY\'S PASSWORD IS "PASSWORD". JUST KIDDING.','ONE SMALL STEP. THEN A SNACK.','THE INTERCOM IS WORKING. TESTING. TESTING.',
+'COSMIC RAYS DETECTED. TINY. HARMLESS. SPARKLY.','THE SHIP\'S CAT HAS TAKEN COMMAND.','UNIDENTIFIED OBJECT IDENTIFIED. IT WAS A FRISBEE.',
+'TRANSMISSION SPONSORED BY NOBODY.','REPEAT AFTER ME: EVERYTHING IS FINE.','WE HAVE VISUAL. YOU LOOK GREAT.'
 ];
+const CALL=['NIGHTHAWK','ORCA','FALCON','ECHO','MAGPIE','BADGER','COBALT','PHANTOM','ZEPHYR','KESTREL','WALRUS','MOTH','LYNX','RAVEN','OTTER','GECKO','NOMAD','VIPER','SPARROW','TITAN','PANDA','COMET','QUASAR','GHOST','BISON','HERON','PUFFIN','MANTIS','ONYX','SAGE'];
+const REPORT=['THE PACKAGE IS SECURE','THE SNACKS ARE GONE','NO SIGN OF THE CAT','THE COFFEE MACHINE IS ONLINE','SIGNAL IS LOUD AND CLEAR','THE MOON IS RIGHT WHERE WE LEFT IT','ALL DOORS LOCKED','THE DUCKS ARE IN A ROW','THE CODE COMPILED ON THE FIRST TRY','THE PLAN IS WORKING','THE PLAN IS MOSTLY WORKING','WE NEED MORE BLANKETS','THE ANTENNA IS CROOKED AGAIN','PANCAKES ARE READY','THE DOG KNOWS SOMETHING','THE SKY IS CLEAR','THE TREASURE IS FAKE','THE TREASURE IS REAL','THE WIFI IS SUSPICIOUSLY FAST','EVERYTHING IS SUSPICIOUSLY QUIET','THE ROBOT VACUUM HAS ESCAPED','THE STARS ARE EXTRA SHINY','THE FRIDGE LIGHT IS ON','THE SECRET SAUCE IS SECURED'];
+const ADJ=['VELVET','SILENT','CRIMSON','MIDNIGHT','COSMIC','HIDDEN','FROZEN','GOLDEN','NEON','HOLLOW','RAPID','LUNAR','IRON','QUIET','ELECTRIC','STARDUST','ARCTIC','SHADOW','PAPER','THUNDER','CRYSTAL','BRAVE','SLEEPY','SECRET','DIGITAL'];
+const NOUN=['PANCAKE','FALCON','TEAPOT','HORIZON','LANTERN','COMPASS','WAFFLE','NEBULA','PENGUIN','ORCHID','SATELLITE','THUNDERBIRD','MITTEN','PRETZEL','ROCKET','JIGSAW','KOALA','METEOR','PICKLE','VOYAGER','SNOWGLOBE','BLANKET','MARSHMALLOW','HAMMOCK','TORNADO'];
+const STATE=['IS A GO','IS ON HOLD','HAS BEEN APPROVED','IS COMPLETE','IS PROCEEDING AS PLANNED','HAS BEEN POSTPONED FOR SNACKS','IS CLASSIFIED','IS 87% COMPLETE','REQUIRES MORE COFFEE','IS ABOUT TO BEGIN'];
+const raDec=()=>`RA ${pad(Math.random()*24|0)}H ${pad(Math.random()*60|0)}M · DEC ${Math.random()<.5?'+':'−'}${pad(Math.random()*90|0)}°`;
+const GEN=[
+  ()=>`AGENT ${pick(CALL)} REPORTS: ${pick(REPORT)}.`,
+  ()=>`OPERATION ${pick(ADJ)} ${pick(NOUN)} ${pick(STATE)}.`,
+  ()=>`SIGNAL DETECTED AT ${raDec()}. ORIGIN: UNKNOWN.`,
+  ()=>`${pick(CALL)} TO ${pick(CALL)}: ${pick(REPORT)}. OVER.`,
+  ()=>`DECODED FRAGMENT ${hex(4)}: "${pick(ADJ)} ${pick(NOUN)}". MEANING UNCLEAR.`,
+  ()=>`CODEWORD FOR TODAY: ${pick(ADJ)} ${pick(NOUN)}. MEMORIZE IT. FORGET IT.`,
+  ()=>`TELESCOPE ${Math.random()*40+2|0} SPOTTED A ${pick(ADJ)} ${pick(NOUN)} NEAR ${raDec()}.`,
+  ()=>`PRIORITY ${pick(['ALPHA','BRAVO','OMEGA','ZULU','DELTA'])}: ${pick(REPORT)}.`
+];
+let recent=[];try{recent=JSON.parse(localStorage.getItem('mk_tx')||'[]')}catch(_){}
+function nextMsg(){
+  let m='';
+  for(let i=0;i<30;i++){m=Math.random()<.45?pick(MSGS):pick(GEN)();if(!recent.includes(m))break;}
+  recent.push(m);recent=recent.slice(-200);
+  try{localStorage.setItem('mk_tx',JSON.stringify(recent))}catch(_){}
+  return m;
+}
 function transmit(){
   if(txBusy)return;txBusy=true;
   fileEl.classList.add('inc','blink');fileEl.textContent='▮ INCOMING TRANSMISSION…';
   setTimeout(()=>{
     fileEl.classList.remove('blink');
-    const msg=pick(MSGS);let i=reduce?msg.length:0;
-    const done=()=>setTimeout(()=>{fileEl.classList.remove('inc');reveal(fileEl,fileText());setTimeout(()=>txBusy=false,1500);},5000);
+    const msg=nextMsg();let i=reduce?msg.length:0;
+    const done=()=>setTimeout(()=>{fileEl.classList.remove('inc');fileEl.textContent='';setTimeout(()=>txBusy=false,1500);},5500);
     if(reduce){fileEl.textContent='» '+msg;done();return;}
-    const ty=setInterval(()=>{i++;fileEl.textContent='» '+msg.slice(0,i)+(i<msg.length?'▌':'');if(i>=msg.length){clearInterval(ty);done();}},55);
+    const ty=setInterval(()=>{i++;fileEl.textContent='» '+msg.slice(0,i)+(i<msg.length?'▌':'');if(i>=msg.length){clearInterval(ty);done();}},45);
   },1800);
 }
 fileEl.addEventListener('click',transmit);
-(function schedule(first){setTimeout(()=>{if(!document.hidden)transmit();schedule(false);},first?14000:25000+Math.random()*20000)})(true);
+(function schedule(first){setTimeout(()=>{if(!document.hidden)transmit();schedule(false);},first?12000:22000+Math.random()*20000)})(true);
 
 /* ---------- Kirsten's Projects button (unlocked by typing "kirsten") ---------- */
 const KIRSTEN_URL='';   // ← paste her page's link here later, e.g. 'https://kirsten.mukul.ca'
@@ -429,7 +508,7 @@ const tickFast=()=>vd.innerHTML=`${fmtN.format(Math.round(voyager(Date.now())))}
 tick();tickFast();setInterval(tick,1000);setInterval(tickFast,reduce?1000:100);
 
 /* ---------- intercept log + spectrum ---------- */
-const logEl=$('log'),spec=$('spec');
+const logEl=$('log');
 const LINES=[
   ()=>`RELAY ${pick(['ALPHA','KILO','SIERRA','VEGA','ORION'])}-${Math.random()*90+10|0} handshake <b>OK</b>`,
   ()=>`packet 0x${hex(4)} routed via node ${Math.random()*255|0}.${Math.random()*255|0}`,
@@ -449,9 +528,6 @@ function logLine(){
 }
 for(let i=0;i<5;i++)logLine();
 if(!reduce)(function loop(){logLine();setTimeout(loop,1400+Math.random()*2600)})();
-spec.innerHTML=Array.from({length:16},()=>'<i></i>').join('');
-const bars=[...spec.children];
-if(!reduce)setInterval(()=>bars.forEach((b,i)=>b.style.height=(15+Math.abs(Math.sin(Date.now()/600+i*.7))*55+Math.random()*30)+'%'),180);
 
 /* ---------- side panels ---------- */
 const meters=$('meters'),hexs=$('hexs');
@@ -469,25 +545,6 @@ function hexLine(){
 }
 for(let i=0;i<30;i++)hexLine();
 if(!reduce)setInterval(hexLine,240);
-
-/* ---------- radar ---------- */
-const rc=$('radar'),rg=rc.getContext('2d');
-(()=>{const r=Math.min(devicePixelRatio||1,2);rc.width=120*r;rc.height=120*r;rg.scale(r,r);})();
-let blips=[];
-function radar(t){
-  const C2=60,R=56,ang=(t/2200)%(Math.PI*2);
-  rg.clearRect(0,0,120,120);
-  rg.strokeStyle='rgba(143,216,255,.22)';rg.lineWidth=1;
-  for(const f of[1,.66,.33]){rg.beginPath();rg.arc(C2,C2,R*f,0,6.283);rg.stroke();}
-  rg.beginPath();rg.moveTo(C2-R,C2);rg.lineTo(C2+R,C2);rg.moveTo(C2,C2-R);rg.lineTo(C2,C2+R);rg.stroke();
-  for(let i=0;i<24;i++){const a=ang-i*.035;rg.strokeStyle=`rgba(143,216,255,${.5*(1-i/24)})`;rg.beginPath();rg.moveTo(C2,C2);rg.lineTo(C2+Math.cos(a)*R,C2+Math.sin(a)*R);rg.stroke();}
-  if(Math.random()<.012&&blips.length<4){const a=Math.random()*6.283,d=Math.random()*R*.9+4;blips.push({x:C2+Math.cos(a)*d,y:C2+Math.sin(a)*d,a,life:1});}
-  blips.forEach(b=>{let da=(ang-b.a)%(6.283);if(da<0)da+=6.283;if(da<.08)b.life=1;b.life-=.004;
-    rg.fillStyle=`rgba(200,240,255,${Math.max(0,b.life)})`;rg.beginPath();rg.arc(b.x,b.y,2,0,6.283);rg.fill();});
-  blips=blips.filter(b=>b.life>0);
-  if(!reduce)requestAnimationFrame(radar);
-}
-requestAnimationFrame(radar);
 
 /* ---------- konami (keys or swipes) ---------- */
 const KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
@@ -544,8 +601,8 @@ function decryptOut(text){
   const step=()=>{d.textContent=text.split('').map((c,i)=>c===' '||f>i*2+10?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,30);else busy=false;};step();
 }
 const CMDS={
-  help:()=>['available commands:','  whoami      who are you?','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console','','  …and a few things that are not on this list.'].join('\n'),
-  whoami:()=>who?[`guest — clearance: VISITOR`,`  ip         ${who.ip}`,`  location   ${[who.city,who.region,who.country].filter(Boolean).join(', ')||'unknown'} (approx.)`,...(who.org?[`  network    ${who.org}`]:[]),`  time zone  ${zone}`,`relax. this is only shown to you, and nothing is saved.`].join('\n'):`guest — connecting from the ${zone} time zone. origin masked.`,
+  help:()=>['available commands:','  whoami      who are you?','  locate      pinpoint your position','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console','','  …and a few things that are not on this list.'].join('\n'),
+  whoami:()=>who?[`guest — clearance: VISITOR`,`  ip         ${who.ip}`,`  location   ${[who.city,who.region,who.country].filter(Boolean).join(', ')||'unknown'} (approx.)`,...(isFinite(who.lat)&&(who.lat||who.lon)?[`  coords     ${fmtC(who.lat,who.lon,2)} (approx.)`]:[]),...(who.org?[`  network    ${who.org}`]:[]),`  want better? try 'locate'.`,`  time zone  ${zone}`,`relax. this is only shown to you, and nothing is saved.`].join('\n'):`guest — connecting from the ${zone} time zone. origin masked.`,
   status:()=>[`SESSION     ${SID}`,`CHANNEL     encrypted · AES-256`,`LINK        stable`,`LISTENERS   ${Math.random()*6+2|0}`,`THREAT      none detected`,`COFFEE      critically low`].join('\n'),
   scan:()=>{seq([['initiating perimeter sweep…','m'],['sector 01 ········· clear'],['sector 02 ········· clear'],['sector 03 ········· clear'],['sector 04 ········· 1 anomaly'],['  → anomaly identified: you.','c'],['sweep complete. no threats. one curious visitor.','ok']]);return null},
   trace:()=>{const hops=Array.from({length:5},(_,i)=>[` ${i+1}  ${Math.random()*223+1|0}.${Math.random()*255|0}.${Math.random()*255|0}.${Math.random()*255|0}   ${(Math.random()*40+4*i).toFixed(1)} ms`]);seq([['tracing route to mukul.ca…','m'],...hops,[' 6  * * *   request timed out'],['trace failed: origin masked.','no']],380);return null},
@@ -557,7 +614,7 @@ const CMDS={
     'BRIEFING: light from the Sun is about 8 minutes and 20 seconds old when it reaches you.',
     'BRIEFING: nothing to report. which is exactly what we would say.'
   ]),
-  voyager:()=>{const km=voyager(Date.now());return [`VOYAGER 1`,`  launched     5 Sep 1977`,`  distance     ~${fmtN.format(Math.round(km))} km from Earth`,`  in AU        ~${(km/AU).toFixed(2)}`,`  signal       ${lightTime(km)} one way at light speed`,`  crossed one light-day from Earth on 18 Nov 2026.`].join('\n')},
+  voyager:()=>{showVoyager();const km=voyager(Date.now());return [`VOYAGER 1`,`  launched     5 Sep 1977`,`  distance     ~${fmtN.format(Math.round(km))} km from Earth`,`  in AU        ~${(km/AU).toFixed(2)}`,`  signal       ${lightTime(km)} one way at light speed`,`  crossed one light-day from Earth on 18 Nov 2026.`,`(live readout added below the name until you refresh.)`].join('\n')},
   warp:()=>{setTimeout(()=>{close();warp()},250);return 'engaging…'},
   matrix:()=>{setTimeout(()=>{close();matrix()},250);return 'wake up…'},
   ls:()=>'transmissions/   stars/   classified/   .secret',
@@ -573,6 +630,13 @@ const CMDS={
   exit:()=>{setTimeout(close,150);return 'closing link.'},
   clear:()=>{out.innerHTML='';return null}
 };
+/* show the Voyager readout until the page is refreshed */
+function showVoyager(){
+  const ro=document.querySelector('.readout');if(ro.classList.contains('vy-on'))return;
+  ro.classList.add('vy-on');document.querySelectorAll('.cell.vy').forEach(c=>c.hidden=false);
+  reveal(document.querySelector('.cell.wide .k'),'VOYAGER 1 · FROM EARTH');reveal(document.querySelector('.cell.vy:not(.wide) .k'),'SIGNAL DELAY');
+}
+
 /* ---------- easter eggs (not listed in help) ---------- */
 const fx=(fn,msg,d=300)=>{setTimeout(()=>{close();fn()},d);return msg};
 const now=()=>performance.now();
@@ -588,6 +652,7 @@ function neofetch(){
   return logo.map((l,i)=>l.padEnd(16)+(info[i]||'')).join('\n');
 }
 Object.assign(CMDS,{
+  locate:()=>locate(),
   kirsten:()=>{const was=!kBtn.hidden;setTimeout(()=>{close();unlockKirsten(!was)},was?0:500);return was?"already unlocked. check the top of the screen.":"identity confirmed. welcome back, agent kirsten.\nunlocking your files…"},
   'hello there':()=>'general kenobi.',
   'open the pod bay doors':()=>"i'm sorry, dave. i'm afraid i can't do that.",
