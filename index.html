@@ -399,17 +399,14 @@ const kBtn=$('kp'),kpt=$('kpt');
 function unlockKirsten(animate){
   if(KIRSTEN_URL)kBtn.href=KIRSTEN_URL;
   kBtn.hidden=false;
-  let seen=false;try{seen=localStorage.getItem('mk_kseen')==='1'}catch(_){}
-  kBtn.classList.toggle('pulse',!seen);
+  kBtn.classList.add('pulse');
   if(animate){reveal(kpt,"KIRSTEN'S PROJECTS");blink(160);}
-  try{localStorage.setItem('mk_kirsten','1')}catch(_){}
 }
 kBtn.addEventListener('click',e=>{
-  kBtn.classList.remove('pulse');try{localStorage.setItem('mk_kseen','1')}catch(_){}
+  kBtn.classList.remove('pulse');
   if(KIRSTEN_URL)return;
   e.preventDefault();reveal(kpt,'COMING SOON');setTimeout(()=>reveal(kpt,"KIRSTEN'S PROJECTS"),2200);
 });
-try{if(localStorage.getItem('mk_kirsten')==='1')unlockKirsten(false)}catch(_){}
 
 /* ---------- visitor clock ---------- */
 const fT=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
