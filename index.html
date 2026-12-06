@@ -60,10 +60,19 @@ body.stealth .stage,body.stealth .hud,body.stealth .side,body.stealth .crn,body.
 .hud .hl{display:grid;gap:5px}
 .trace{color:var(--acc);padding-left:15px;min-height:1.5em}
 .trace span{white-space:normal}
-@media(max-width:700px){.hud .opt{display:none}.hud{font-size:12.5px}}
+.kp{position:absolute;left:50%;top:max(env(safe-area-inset-top),14px);transform:translateX(-50%);pointer-events:auto;display:inline-flex;align-items:center;min-height:36px;margin-top:-9px;padding:0 14px;border:1px solid rgba(143,216,255,.4);border-radius:6px;color:var(--dim);text-decoration:none;white-space:nowrap;background:rgba(6,7,11,.4);box-shadow:0 0 18px rgba(143,216,255,.15);transition:border-color .2s,box-shadow .2s;animation:kpIn .6s ease-out}
+.kp[hidden]{display:none}
+.kp.pulse{animation:kpIn .6s ease-out,kpFlash 1s ease-in-out .6s infinite}
+.kp.pulse .dot{animation:blink .5s steps(2) infinite}
+@keyframes kpFlash{50%{border-color:var(--acc);box-shadow:0 0 28px rgba(143,216,255,.7),inset 0 0 12px rgba(143,216,255,.25);background:rgba(143,216,255,.14)}}
+.kp:hover,.kp:focus-visible{border-color:var(--acc);box-shadow:0 0 24px rgba(143,216,255,.35);outline:none}
+.kp em{font-style:normal;color:var(--ink)}
+@keyframes kpIn{from{opacity:0;transform:translate(-50%,-8px)}}
+@media(max-width:700px){.hud .opt{display:none}.hud{font-size:12.5px}.kp{position:static;transform:none;order:3;margin:2px auto 0;animation:none}.kp.pulse{animation:kpFlash 1s ease-in-out infinite}}
 </style>
 <header class="hud" aria-hidden="true">
   <div class="hl"><div><span><i class="dot"></i><em>SECURE CHANNEL</em></span><span class="opt">AES-256 · LINK STABLE</span></div><div class="trace" id="trace">TRACING CONNECTION…</div></div>
+  <a class="kp" id="kp" href="#" hidden><i class="dot"></i><em id="kpt">KIRSTEN'S PROJECTS</em></a>
   <div><span>SESSION <em id="sid">----</em></span><span>UPTIME <em id="up">00:00:00</em></span></div>
 </header>
 
@@ -380,6 +389,24 @@ function transmit(){
 fileEl.addEventListener('click',transmit);
 (function schedule(first){setTimeout(()=>{if(!document.hidden)transmit();schedule(false);},first?14000:25000+Math.random()*20000)})(true);
 
+/* ---------- Kirsten's Projects button (unlocked by typing "kirsten") ---------- */
+const KIRSTEN_URL='';   // ← paste her page's link here later, e.g. 'https://kirsten.mukul.ca'
+const kBtn=$('kp'),kpt=$('kpt');
+function unlockKirsten(animate){
+  if(KIRSTEN_URL)kBtn.href=KIRSTEN_URL;
+  kBtn.hidden=false;
+  let seen=false;try{seen=localStorage.getItem('mk_kseen')==='1'}catch(_){}
+  kBtn.classList.toggle('pulse',!seen);
+  if(animate){reveal(kpt,"KIRSTEN'S PROJECTS");blink(160);}
+  try{localStorage.setItem('mk_kirsten','1')}catch(_){}
+}
+kBtn.addEventListener('click',e=>{
+  kBtn.classList.remove('pulse');try{localStorage.setItem('mk_kseen','1')}catch(_){}
+  if(KIRSTEN_URL)return;
+  e.preventDefault();reveal(kpt,'COMING SOON');setTimeout(()=>reveal(kpt,"KIRSTEN'S PROJECTS"),2200);
+});
+try{if(localStorage.getItem('mk_kirsten')==='1')unlockKirsten(false)}catch(_){}
+
 /* ---------- visitor clock ---------- */
 const fT=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
 const fD=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -560,6 +587,7 @@ function neofetch(){
   return logo.map((l,i)=>l.padEnd(16)+(info[i]||'')).join('\n');
 }
 Object.assign(CMDS,{
+  kirsten:()=>{const was=!kBtn.hidden;setTimeout(()=>{close();unlockKirsten(!was)},was?0:500);return was?"already unlocked. check the top of the screen.":"identity confirmed. welcome back, agent kirsten.\nunlocking your files…"},
   'hello there':()=>'general kenobi.',
   'open the pod bay doors':()=>"i'm sorry, dave. i'm afraid i can't do that.",
   'open the pod bay doors hal':()=>"i'm sorry, dave. i'm afraid i can't do that.",
