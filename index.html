@@ -370,6 +370,7 @@ function locate(){
   print('(your browser will ask permission. this stays on your screen and is never saved.)','m');
   navigator.geolocation.getCurrentPosition(async pos=>{
     const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
+    fix={la,lo};
     print('triangulating… ████████████ 100%');
     const p=await reverseGeo(la,lo);
     const lines=[['TARGET ACQUIRED.','ok']];
@@ -601,7 +602,9 @@ function decryptOut(text){
   const step=()=>{d.textContent=text.split('').map((c,i)=>c===' '||f>i*2+10?c:pick(GLYPHS)).join('');if(f++<end)setTimeout(step,30);else busy=false;};step();
 }
 const CMDS={
-  help:()=>['available commands:','  whoami      who are you?','  locate      pinpoint your position','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console','','  …and a few things that are not on this list.'].join('\n'),
+  help:()=>['available commands:','  whoami      who are you?','  locate      pinpoint your position',
+  '  satellites  what is flying over you in the next 24 hours',
+  '  iss         when to see the space station','  status      system status','  scan        sweep the perimeter','  trace       trace this connection','  intel       latest briefing','  decrypt …   decrypt a message','  voyager     the farthest thing we ever sent','  warp        engage','  matrix      follow the white rabbit','  ls          look around','  clear       wipe the screen','  exit        close this console','','  …and a few things that are not on this list.'].join('\n'),
   whoami:()=>who?[`guest — clearance: VISITOR`,`  ip         ${who.ip}`,`  location   ${[who.city,who.region,who.country].filter(Boolean).join(', ')||'unknown'} (approx.)`,...(isFinite(who.lat)&&(who.lat||who.lon)?[`  coords     ${fmtC(who.lat,who.lon,2)} (approx.)`]:[]),...(who.org?[`  network    ${who.org}`]:[]),`  want better? try 'locate'.`,`  time zone  ${zone}`,`relax. this is only shown to you, and nothing is saved.`].join('\n'):`guest — connecting from the ${zone} time zone. origin masked.`,
   status:()=>[`SESSION     ${SID}`,`CHANNEL     encrypted · AES-256`,`LINK        stable`,`LISTENERS   ${Math.random()*6+2|0}`,`THREAT      none detected`,`COFFEE      critically low`].join('\n'),
   scan:()=>{seq([['initiating perimeter sweep…','m'],['sector 01 ········· clear'],['sector 02 ········· clear'],['sector 03 ········· clear'],['sector 04 ········· 1 anomaly'],['  → anomaly identified: you.','c'],['sweep complete. no threats. one curious visitor.','ok']]);return null},
@@ -630,6 +633,96 @@ const CMDS={
   exit:()=>{setTimeout(close,150);return 'closing link.'},
   clear:()=>{out.innerHTML='';return null}
 };
+/* ---------- satellites: visible passes over the visitor in the next 24 hours ---------- */
+let satLib=null,fix=null;
+function loadSatLib(){
+  if(window.satellite)return Promise.resolve(window.satellite);
+  if(satLib)return satLib;
+  satLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js';s.onload=()=>window.satellite?res(window.satellite):rej(new Error('lib'));s.onerror=()=>{satLib=null;rej(new Error('lib'))};document.head.appendChild(s);});
+  return satLib;
+}
+async function getTLEs(){
+  for(const u of['/api/sats','https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=tle']){
+    try{const r=await fetch(u);if(r.ok){const t=await r.text();if(/^1 /m.test(t))return t;}}catch(_){}
+  }
+  return null;
+}
+function parseTLE(t){
+  const L=t.split(/\r?\n/).map(s=>s.trimEnd()).filter(Boolean),out=[];
+  for(let i=0;i<L.length-2;i++){if(!L[i].startsWith('1 ')&&L[i+1].startsWith('1 ')&&L[i+2].startsWith('2 ')){out.push({name:L[i].trim(),l1:L[i+1],l2:L[i+2]});i+=2;}}
+  return out;
+}
+function sunEci(d){
+  const n=d.getTime()/864e5+2440587.5-2451545,r=Math.PI/180;
+  const L=(280.46+.9856474*n)%360,g=(357.528+.9856003*n)%360;
+  const lam=(L+1.915*Math.sin(g*r)+.02*Math.sin(2*g*r))*r,eps=(23.439-4e-7*n)*r;
+  const R=(1.00014-.01671*Math.cos(g*r)-.00014*Math.cos(2*g*r))*149597870.7;
+  return {x:R*Math.cos(lam),y:R*Math.cos(eps)*Math.sin(lam),z:R*Math.sin(eps)*Math.sin(lam)};
+}
+const COMPASS=['N','NE','E','SE','S','SW','W','NW'];
+const dir=a=>COMPASS[Math.round(((a%360)+360)%360/45)%8];
+const deg=x=>x*180/Math.PI;
+const fmtHM=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const fmtDay=new Intl.DateTimeFormat(undefined,{weekday:'short'});
+function dur(s){const m=Math.floor(s/60),r=Math.round(s%60);return m?`${m} min${r?` ${pad(r)} s`:''}`:`${r} s`;}
+function tag(n){if(/ISS|ZARYA/.test(n))return'  ★ very bright';if(/CSS|TIANHE|TIANGONG/.test(n))return'  ★ bright';if(/HST|HUBBLE/.test(n))return'  ◆ hubble';return'';}
+async function sky(filter){
+  const obs=fix||(who&&isFinite(who.lat)&&(who.lat||who.lon)?{la:who.lat,lo:who.lon,approx:true}:null);
+  if(!obs){print("no fix on your position yet. run 'locate' first, then try again.",'no');return;}
+  busy=true;let handed=false;
+  try{
+    print('scanning orbital catalogue…','m');
+    let sat;try{sat=await loadSatLib();}catch(_){print('orbital mechanics module failed to load. try again shortly.','no');return;}
+    const txt=await getTLEs();
+    if(!txt){print('catalogue unreachable. the satellites are hiding. try again later.','no');return;}
+    let list=parseTLE(txt);
+    if(filter)list=list.filter(s=>filter.test(s.name));
+    print(`${list.length} object${list.length===1?'':'s'} acquired · observer ${fmtC(obs.la,obs.lo,2)}${obs.approx?' (approx.)':''}`,'m');
+    print('computing passes for the next 24 hours…','m');
+    const og={latitude:sat.degreesToRadians(obs.la),longitude:sat.degreesToRadians(obs.lo),height:0.2};
+    const STEP=30,N=24*3600/STEP,t0=Date.now(),steps=[];
+    for(let k=0;k<N;k++){
+      const d=new Date(t0+k*STEP*1000),g=sat.gstime(d),su=sunEci(d);
+      const sl=sat.ecfToLookAngles(og,sat.eciToEcf(su,g));
+      const m=Math.hypot(su.x,su.y,su.z);
+      steps.push({d,g,dark:deg(sl.elevation)<-6,sh:{x:su.x/m,y:su.y/m,z:su.z/m}});
+    }
+    const passes=[];
+    for(let i=0;i<list.length;i++){
+      const s=list[i];let rec;try{rec=sat.twoline2satrec(s.l1,s.l2);}catch(_){continue;}
+      let cur=null;
+      for(let k=0;k<N;k++){
+        const st=steps[k];let vis=false,az=0,el=0;
+        if(st.dark){
+          const pv=sat.propagate(rec,st.d);
+          if(pv&&pv.position&&typeof pv.position==='object'){
+            const p=pv.position,la=sat.ecfToLookAngles(og,sat.eciToEcf(p,st.g));
+            el=deg(la.elevation);az=deg(la.azimuth);
+            if(el>=10){const pr=p.x*st.sh.x+p.y*st.sh.y+p.z*st.sh.z;
+              const lit=pr>0||Math.hypot(p.x-pr*st.sh.x,p.y-pr*st.sh.y,p.z-pr*st.sh.z)>6371;vis=lit;}
+          }
+        }
+        if(vis){if(!cur)cur={name:s.name,start:st.d,az0:az,max:el,azMax:az,az1:az,end:st.d};else{cur.end=st.d;cur.az1=az;if(el>cur.max){cur.max=el;cur.azMax=az;}}}
+        else if(cur){passes.push(cur);cur=null;}
+      }
+      if(cur)passes.push(cur);
+      if(i%8===7)await new Promise(r=>setTimeout(r,0));
+    }
+    passes.sort((a,b)=>a.start-b.start);
+    if(!passes.length){print('no visible passes in the next 24 hours. the sky is quiet. try again tomorrow.','m');return;}
+    const today=new Date().toDateString(),show=passes.slice(0,15),lines=[[`${passes.length} visible pass${passes.length>1?'es':''} found:`,'ok']];
+    show.forEach(p=>{
+      const secs=Math.max(STEP,(p.end-p.start)/1000+STEP);
+      const when=(p.start.toDateString()===today?'':fmtDay.format(p.start)+' ')+fmtHM.format(p.start);
+      lines.push([`${p.name}${tag(p.name)}`,'c']);
+      lines.push([`  ${when}  rises ${dir(p.az0)} → peaks ${Math.round(p.max)}° ${dir(p.azMax)} → sets ${dir(p.az1)}  ·  ${dur(secs)}`]);
+    });
+    if(passes.length>show.length)lines.push([`…and ${passes.length-show.length} more.`,'m']);
+    lines.push(['look for a steady, moving star. no blinking = satellite.','m']);
+    handed=true;seq(lines,70);
+  }finally{if(!handed)busy=false;}
+}
+
 /* show the Voyager readout until the page is refreshed */
 function showVoyager(){
   const ro=document.querySelector('.readout');if(ro.classList.contains('vy-on'))return;
@@ -653,6 +746,10 @@ function neofetch(){
 }
 Object.assign(CMDS,{
   locate:()=>locate(),
+  satellites:()=>{sky();return null},
+  sky:()=>{sky();return null},
+  sats:()=>{sky();return null},
+  iss:()=>{sky(/ISS|ZARYA/);return null},
   kirsten:()=>{const was=!kBtn.hidden;setTimeout(()=>{close();unlockKirsten(!was)},was?0:500);return was?"already unlocked. check the top of the screen.":"identity confirmed. welcome back, agent kirsten.\nunlocking your files…"},
   'hello there':()=>'general kenobi.',
   'open the pod bay doors':()=>"i'm sorry, dave. i'm afraid i can't do that.",
